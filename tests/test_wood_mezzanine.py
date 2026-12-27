@@ -2,6 +2,7 @@ import unittest
 
 from projects.wood_mezzanine.mezzanine_joist import (
     analyze_joist, long_term_deflection, rectangular_section_properties,
+    screen_joist_demands,
 )
 
 
@@ -64,6 +65,54 @@ class TestMezzanineJoist(unittest.TestCase):
                 section_width_m=0.07, section_depth_m=0.2,
                 bearing_length_m=0.07,
             )
+
+    def test_explicit_demand_capacity_screening(self):
+        b, h = 0.070, 0.200
+        inertia, modulus = rectangular_section_properties(b, h)
+        result = analyze_joist(
+            3.05, 300 * 9.81 / 1_000, 0.300, 11e9, inertia,
+            section_modulus_m3=modulus, section_width_m=b,
+            section_depth_m=h, bearing_length_m=0.070,
+        )
+        screening = screen_joist_demands(
+            result, 5e6, 200e3, 300e3, 0.003
+        )
+        self.assertAlmostEqual(screening.bending_ratio, 2.199958 / 5, places=5)
+        self.assertLess(screening.shear_ratio, 1.0)
+        self.assertLess(screening.bearing_ratio, 1.0)
+        self.assertLess(screening.deflection_ratio, 1.0)
+        self.assertTrue(screening.all_limits_met)
+
+    def test_screening_flags_exceeded_limit(self):
+        b, h = 0.070, 0.200
+        inertia, modulus = rectangular_section_properties(b, h)
+        result = analyze_joist(
+            3.05, 300 * 9.81 / 1_000, 0.300, 11e9, inertia,
+            section_modulus_m3=modulus, section_width_m=b,
+            section_depth_m=h, bearing_length_m=0.070,
+        )
+        screening = screen_joist_demands(
+            result, 1e6, 100e3, 100e3, 0.001
+        )
+        self.assertFalse(screening.all_limits_met)
+        self.assertGreater(screening.bending_ratio, 1.0)
+        self.assertGreater(screening.deflection_ratio, 1.0)
+
+    def test_screening_requires_complete_stress_results(self):
+        result = analyze_joist(3.05, 2.943, 0.3, 11e9, 1e-5)
+        with self.assertRaises(ValueError):
+            screen_joist_demands(result, 5e6, 200e3, 300e3, 0.003)
+
+    def test_screening_rejects_invalid_limits(self):
+        b, h = 0.070, 0.200
+        inertia, modulus = rectangular_section_properties(b, h)
+        result = analyze_joist(
+            3.05, 2.943, 0.300, 11e9, inertia,
+            section_modulus_m3=modulus, section_width_m=b,
+            section_depth_m=h, bearing_length_m=0.070,
+        )
+        with self.assertRaises(ValueError):
+            screen_joist_demands(result, 0, 200e3, 300e3, 0.003)
 
     def test_long_term_deflection(self):
         self.assertAlmostEqual(long_term_deflection(0.002, 0.001, 0.6, 0.3), 0.00438)
