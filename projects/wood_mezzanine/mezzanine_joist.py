@@ -68,6 +68,67 @@ def analyze_joist(span_m: float, floor_load_kn_per_m2: float, joist_spacing_m: f
     bearing = reaction / (b*lb) if lb is not None else None
     return JoistResult(q, reaction, reaction, moment, deflection, bending, reaction, shear, bearing)
 
+
+@dataclass(frozen=True)
+class JoistScreeningResult:
+    """Demand/capacity ratios against user-supplied design limits only."""
+    bending_ratio: float
+    shear_ratio: float
+    bearing_ratio: float
+    deflection_ratio: float
+    all_limits_met: bool
+
+
+def screen_joist_demands(
+    result: JoistResult,
+    bending_design_strength_pa: float,
+    shear_design_strength_pa: float,
+    bearing_design_strength_pa: float,
+    deflection_limit_m: float,
+) -> JoistScreeningResult:
+    """Compare elastic demands with explicit user-supplied limits.
+
+    This is a transparent demand/capacity screening helper, not a timber-code
+    verification. The caller is responsible for selecting valid design
+    strengths and a deflection limit from the applicable standard, grade,
+    service class, load duration, load combinations and support conditions.
+    """
+    if not isinstance(result, JoistResult):
+        raise ValueError("result must be a JoistResult.")
+    names = (
+        "bending_design_strength_pa", "shear_design_strength_pa",
+        "bearing_design_strength_pa", "deflection_limit_m",
+    )
+    values = (
+        bending_design_strength_pa, shear_design_strength_pa,
+        bearing_design_strength_pa, deflection_limit_m,
+    )
+    limits = {
+        name: require_finite_number(value, name)
+        for name, value in zip(names, values)
+    }
+    if any(value <= 0 for value in limits.values()):
+        raise ValueError("All design limits must be finite and positive.")
+    demands = (
+        result.max_bending_stress_pa,
+        result.max_rectangular_shear_stress_pa,
+        result.support_bearing_stress_pa,
+    )
+    if any(value is None for value in demands):
+        raise ValueError(
+            "Bending, shear and bearing stresses must be available; "
+            "supply section modulus, width, depth and bearing length."
+        )
+    if result.midspan_deflection_m < 0:
+        raise ValueError("Deflection demand must be non-negative.")
+    ratios = (
+        result.max_bending_stress_pa / limits["bending_design_strength_pa"],
+        result.max_rectangular_shear_stress_pa / limits["shear_design_strength_pa"],
+        result.support_bearing_stress_pa / limits["bearing_design_strength_pa"],
+        result.midspan_deflection_m / limits["deflection_limit_m"],
+    )
+    return JoistScreeningResult(*ratios, all(ratio <= 1.0 for ratio in ratios))
+
 def long_term_deflection(permanent_instantaneous_m: float, variable_instantaneous_m: float,
                          k_def: float, psi_2: float) -> float:
     """Estimate final deflection: dG(1+kdef)+dQ(1+psi2*kdef).
