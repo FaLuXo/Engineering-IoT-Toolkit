@@ -20,7 +20,15 @@ def rectangular_section_properties(width_m: float, depth_m: float) -> tuple[floa
     depth_m = require_finite_number(depth_m, "depth_m")
     if width_m <= 0 or depth_m <= 0:
         raise ValueError("Section dimensions must be positive.")
-    return width_m * depth_m**3 / 12, width_m * depth_m**2 / 6
+    try:
+        inertia = width_m * depth_m**3 / 12
+        modulus = width_m * depth_m**2 / 6
+    except OverflowError as exc:
+        raise ValueError("Section dimensions produce unrepresentable properties.") from exc
+    return (
+        require_finite_number(inertia, "second_moment_m4"),
+        require_finite_number(modulus, "section_modulus_m3"),
+    )
 
 def analyze_joist(span_m: float, floor_load_kn_per_m2: float, joist_spacing_m: float,
                   young_modulus_pa: float, second_moment_m4: float,
@@ -52,11 +60,17 @@ def analyze_joist(span_m: float, floor_load_kn_per_m2: float, joist_spacing_m: f
     # When rectangular dimensions are supplied, prevent internally inconsistent
     # geometry inputs from silently producing unrelated stress and deflection results.
     if b is not None:
-        expected_i = b * h**3 / 12
+        try:
+            expected_i = require_finite_number(b * h**3 / 12, "expected second moment")
+        except OverflowError as exc:
+            raise ValueError("Section dimensions produce unrepresentable properties.") from exc
         if abs(I - expected_i) > max(abs(expected_i), 1e-30) * 1e-6:
             raise ValueError("second_moment_m4 is inconsistent with the supplied rectangular section.")
         if opt["section_modulus_m3"] is not None:
-            expected_w = b * h**2 / 6
+            try:
+                expected_w = require_finite_number(b * h**2 / 6, "expected section modulus")
+            except OverflowError as exc:
+                raise ValueError("Section dimensions produce unrepresentable properties.") from exc
             if abs(opt["section_modulus_m3"] - expected_w) > max(abs(expected_w), 1e-30) * 1e-6:
                 raise ValueError("section_modulus_m3 is inconsistent with the supplied rectangular section.")
     try:
@@ -161,7 +175,7 @@ def screen_joist_demands(
     if any(value < 0 for value in demands):
         raise ValueError("All demand values must be non-negative.")
     ratios = tuple(
-        demand / limit
+        require_finite_number(demand / limit, "demand/capacity ratio")
         for demand, limit in zip(
             demands,
             (
@@ -188,8 +202,15 @@ def long_term_deflection(permanent_instantaneous_m: float, variable_instantaneou
         raise ValueError("Deflection components must be non-negative.")
     if vals["k_def"] < 0 or not 0 <= vals["psi_2"] <= 1:
         raise ValueError("k_def must be non-negative and psi_2 must be between 0 and 1.")
-    return (vals["permanent_instantaneous_m"]*(1+vals["k_def"])
-            + vals["variable_instantaneous_m"]*(1+vals["psi_2"]*vals["k_def"]))
+    try:
+        result = (
+            vals["permanent_instantaneous_m"] * (1 + vals["k_def"])
+            + vals["variable_instantaneous_m"]
+            * (1 + vals["psi_2"] * vals["k_def"])
+        )
+    except OverflowError as exc:
+        raise ValueError("Inputs produce an unrepresentable final deflection.") from exc
+    return require_finite_number(result, "final_deflection_m")
 
 if __name__ == "__main__":
     b, h, L, spacing = 0.070, 0.200, 3.05, 0.300
