@@ -1,25 +1,23 @@
 # Insulated Box — Lumped Thermal Model
 
-A first-order transient model for estimating the temperature of the air and contents represented by one effective thermal capacitance inside an insulated enclosure.
+A first-order transient model for an insulated enclosure.
 
 ## Model
 
-The model uses:
+`C dT/dt = UA (T_ambient - T)`
 
-C dT/dt = UA (T_ambient - T)
+For constant ambient temperature and properties:
 
-where C is the effective thermal capacitance (J/K), U is an overall heat-transfer coefficient (W/m²K), A is the envelope area (m²), and T is the modeled internal temperature (°C).
+`T(t) = T_ambient + (T_initial - T_ambient) exp(-UA t / C)`
 
-For constant ambient temperature and constant properties:
+C is effective thermal capacitance (J/K), U is overall heat-transfer coefficient (W/m²K), and A is envelope area (m²).
 
-T(t) = T_ambient + (T_initial - T_ambient) exp(-UA t / C)
+## Experimental comparison
 
-## Run
-
-```bash
-python projects/thermal_box/thermal_model.py
-```
+`experimental_metrics.py` returns MAE, RMSE and mean bias (predicted minus measured), in °C, for aligned prediction and measurement series. The samples must have equal non-zero lengths. This does not fit parameters or validate sensor calibration.
 
 ## Assumptions and limits
 
-This is a lumped, single-node approximation. It assumes uniform internal temperature, constant ambient temperature and constant thermal properties. It does not resolve wall layers, thermal bridges, ventilation, radiation separately, phase change or melting ice. It is a starting point for model development, not a validated prediction of a real cooler.
+The model assumes uniform internal temperature, constant ambient temperature and constant properties. It does not resolve wall layers, thermal bridges, ventilation, radiation separately, phase change or melting ice. It is a starting point, not a validated prediction of a real cooler.
+
+Run with `python projects/thermal_box/thermal_model.py`.
