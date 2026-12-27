@@ -44,6 +44,10 @@ class TestTemperatureConversions(unittest.TestCase):
                 with self.subTest(function=function.__name__, value=value), self.assertRaises(ValueError):
                     function(value)
 
+    def test_overflowing_conversion_rejected(self):
+        with self.assertRaises(ValueError):
+            celsius_to_fahrenheit(1e308)
+
 
 if __name__ == "__main__":
     unittest.main()
