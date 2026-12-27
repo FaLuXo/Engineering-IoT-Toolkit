@@ -36,12 +36,16 @@ def analyze_udl(span_m: float, load_n_per_m: float, young_modulus_pa: float,
     if span_m == 0 or young_modulus_pa == 0 or second_moment_m4 == 0:
         raise ValueError("Span, Young's modulus and second moment must be positive.")
 
-    reaction = load_n_per_m * span_m / 2
-    moment = load_n_per_m * span_m**2 / 8
-    deflection = (
-        5 * load_n_per_m * span_m**4
-        / (384 * young_modulus_pa * second_moment_m4)
-    )
+    try:
+        reaction = load_n_per_m * span_m / 2
+        moment = load_n_per_m * span_m**2 / 8
+        deflection = (
+            5 * load_n_per_m * span_m**4
+            / (384 * young_modulus_pa * second_moment_m4)
+        )
+    except OverflowError as exc:
+        raise ValueError("Inputs produce an unrepresentable beam result.") from exc
+
     return BeamResult(
         require_finite_number(reaction, "support reaction"),
         require_finite_number(reaction, "support reaction"),
