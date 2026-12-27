@@ -59,13 +59,16 @@ def analyze_joist(span_m: float, floor_load_kn_per_m2: float, joist_spacing_m: f
             expected_w = b * h**2 / 6
             if abs(opt["section_modulus_m3"] - expected_w) > max(abs(expected_w), 1e-30) * 1e-6:
                 raise ValueError("section_modulus_m3 is inconsistent with the supplied rectangular section.")
-    q = p * spacing * 1000
-    reaction = q * L / 2 + P / 2
-    moment = q * L**2 / 8 + P * L / 4
-    deflection = 5*q*L**4/(384*E*I) + P*L**3/(48*E*I)
-    bending = moment / opt["section_modulus_m3"] if opt["section_modulus_m3"] else None
-    shear = 1.5 * reaction / (b*h) if b is not None else None
-    bearing = reaction / (b*lb) if lb is not None else None
+    try:
+        q = p * spacing * 1000
+        reaction = q * L / 2 + P / 2
+        moment = q * L**2 / 8 + P * L / 4
+        deflection = 5*q*L**4/(384*E*I) + P*L**3/(48*E*I)
+        bending = moment / opt["section_modulus_m3"] if opt["section_modulus_m3"] else None
+        shear = 1.5 * reaction / (b*h) if b is not None else None
+        bearing = reaction / (b*lb) if lb is not None else None
+    except OverflowError as exc:
+        raise ValueError("Inputs produce an unrepresentable joist result.") from exc
     outputs = (
         ("line_load_n_per_m", q),
         ("support_reaction_n", reaction),
