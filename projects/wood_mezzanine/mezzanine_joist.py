@@ -66,7 +66,31 @@ def analyze_joist(span_m: float, floor_load_kn_per_m2: float, joist_spacing_m: f
     bending = moment / opt["section_modulus_m3"] if opt["section_modulus_m3"] else None
     shear = 1.5 * reaction / (b*h) if b is not None else None
     bearing = reaction / (b*lb) if lb is not None else None
-    return JoistResult(q, reaction, reaction, moment, deflection, bending, reaction, shear, bearing)
+    outputs = (
+        ("line_load_n_per_m", q),
+        ("support_reaction_n", reaction),
+        ("maximum_moment_nm", moment),
+        ("midspan_deflection_m", deflection),
+        ("maximum_bending_stress_pa", bending),
+        ("maximum_rectangular_shear_stress_pa", shear),
+        ("support_bearing_stress_pa", bearing),
+    )
+    checked = {
+        name: (None if value is None else require_finite_number(value, name))
+        for name, value in outputs
+    }
+    reaction_checked = checked["support_reaction_n"]
+    return JoistResult(
+        checked["line_load_n_per_m"],
+        reaction_checked,
+        reaction_checked,
+        checked["maximum_moment_nm"],
+        checked["midspan_deflection_m"],
+        checked["maximum_bending_stress_pa"],
+        reaction_checked,
+        checked["maximum_rectangular_shear_stress_pa"],
+        checked["support_bearing_stress_pa"],
+    )
 
 
 @dataclass(frozen=True)
