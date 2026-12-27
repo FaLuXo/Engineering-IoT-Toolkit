@@ -17,6 +17,10 @@ class TestStructuralBeam(unittest.TestCase):
     def test_zero_load(self):
         self.assertEqual(analyze_udl(4, 0, 210e9, 8e-6).max_deflection_m, 0)
 
+    def test_rejects_overflowing_beam_result(self):
+        with self.assertRaises(ValueError):
+            analyze_udl(1e308, 1e308, 1, 1)
+
     def test_invalid_values(self):
         for args in ((0, 1_000, 200e9, 1e-5), (4, -1, 200e9, 1e-5),
                      (4, 1_000, 200e9, 0), (nan, 1_000, 200e9, 1e-5)):
