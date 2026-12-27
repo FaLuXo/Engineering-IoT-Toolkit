@@ -36,6 +36,10 @@ class TestThermalBox(unittest.TestCase):
     def test_long_time_approaches_ambient(self):
         self.assertAlmostEqual(internal_temperature_c(1e9, 5, 20, 1.2, 0.25, 8000), 20)
 
+    def test_rejects_overflowing_temperature_result(self):
+        with self.assertRaises(ValueError):
+            internal_temperature_c(0, 1e308, -1e308, 1, 1, 1)
+
     def test_invalid_inputs(self):
         for args in ((10, 5, 20, 1.2, 0.25, 0), (10, 5, 20, 1.2, 0.25, inf),
                      (-1, 5, 20, 1.2, 0.25, 8000)):
