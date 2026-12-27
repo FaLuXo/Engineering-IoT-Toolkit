@@ -13,6 +13,10 @@ The project is designed for engineering students, makers and developers who need
 - **Engineering unit conversions:** pressure, power, length and mass.
 - **Engineering case studies:** beam response, insulated-box thermal response, concrete quantity estimation and timber joist pre-dimensioning.
 
+## Engineering methodology
+
+The repository documents how assumptions, units, validation evidence and data provenance should be handled in [Engineering Model Methodology](docs/engineering-methodology.md). Passing software tests does not by itself validate a physical model or establish design-code compliance.
+
 ## Engineering case studies
 
 1. [Structural beam calculator](projects/structural_beam/README.md) — simply supported beam under full-span uniformly distributed load.
