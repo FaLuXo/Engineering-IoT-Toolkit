@@ -175,9 +175,11 @@ def simulate_melting(
     melting-time expression.
     """
     params.validate()
-    if not isfinite(sample_interval_s) or sample_interval_s <= 0:
+    sample_interval_s = require_finite_number(sample_interval_s, "sample_interval_s")
+    integration_step_s = require_finite_number(integration_step_s, "integration_step_s")
+    if sample_interval_s <= 0:
         raise ValueError("sample_interval_s must be finite and positive")
-    if not isfinite(integration_step_s) or integration_step_s <= 0:
+    if integration_step_s <= 0:
         raise ValueError("integration_step_s must be finite and positive")
 
     a0 = params.initial_edge_m
@@ -196,7 +198,12 @@ def simulate_melting(
         resistance = (params.wall_correction * params.wall_resistance_k_w +
                       params.ice_side_correction *
                       ice_side_resistance_k_w(params, max(edge, params.end_probe_edge_m)))
-        flux = max((params.ambient_temp_c - t_ice) / resistance, 0.0) if phase == "warming" else params.ambient_temp_c / resistance
+        if phase == "warming":
+            flux = max((params.ambient_temp_c - t_ice) / resistance, 0.0)
+        elif phase == "confirmation":
+            flux = 0.0
+        else:
+            flux = params.ambient_temp_c / resistance
         return IceBoxTimePoint(elapsed, t_ice, melted,
                                params.ice_mass_kg * remaining, edge, flux, phase)
 
@@ -204,10 +211,15 @@ def simulate_melting(
     while t_ice < 0:
         resistance = r_initial
         flux = max((params.ambient_temp_c - t_ice) / resistance, 0.0)
-        energy = flux * integration_step_s
+        if flux <= 0:
+            raise ValueError("warming heat flow must be positive")
+        time_to_zero = (-t_ice * params.ice_mass_kg *
+                        params.ice_specific_heat_j_kgk) / flux
+        dt = min(integration_step_s, time_to_zero)
+        energy = flux * dt
         t_ice = min(0.0, t_ice + energy /
                     (params.ice_mass_kg * params.ice_specific_heat_j_kgk))
-        elapsed += integration_step_s
+        elapsed += dt
         if elapsed >= next_sample + sample_interval_s or t_ice == 0.0:
             points.append(point("warming" if t_ice < 0 else "melting"))
             next_sample = elapsed
@@ -218,12 +230,25 @@ def simulate_melting(
         resistance = (params.wall_correction * params.wall_resistance_k_w +
                       params.ice_side_correction * ice_side_resistance_k_w(params, edge))
         flux = params.ambient_temp_c / resistance
-        dm_fraction = flux * integration_step_s / (
+        if flux <= 0:
+            raise ValueError("melting heat flow must be positive")
+        remaining_to_threshold = (1.0 - end_fraction) - melted
+        time_to_threshold = (remaining_to_threshold * params.ice_mass_kg *
+                             params.latent_heat_j_kg) / flux
+        dt = min(integration_step_s, time_to_threshold)
+        dm_fraction = flux * dt / (
             params.ice_mass_kg * params.latent_heat_j_kg)
         melted = min(1.0 - end_fraction, melted + dm_fraction)
-        elapsed += integration_step_s
+        elapsed += dt
         if elapsed >= next_sample + sample_interval_s or melted >= 1.0 - end_fraction:
             points.append(point("melting"))
             next_sample = elapsed
+
+    # The prediction includes a separate end-confirmation interval. Keep the
+    # trajectory duration consistent with that definition without melting
+    # additional ice during the confirmation window.
+    if params.confirmation_time_s > 0:
+        elapsed += params.confirmation_time_s
+        points.append(point("confirmation"))
 
     return tuple(points)
