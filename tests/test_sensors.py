@@ -19,6 +19,10 @@ class TestSensorCalibration(unittest.TestCase):
     def test_calibration_extrapolates_outside_range(self):
         self.assertEqual(linear_calibration(15, 0, 10, 0, 100), 150)
 
+    def test_rejects_overflowing_calibration_output(self):
+        with self.assertRaises(ValueError):
+            linear_calibration(1e308, 0, 1, 0, 1e308)
+
     def test_non_finite_calibration_input(self):
         for value in (nan, inf, -inf):
             with self.subTest(value=value), self.assertRaises(ValueError):
