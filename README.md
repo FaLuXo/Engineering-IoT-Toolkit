@@ -23,6 +23,16 @@ The project is designed for engineering students, makers and developers who need
 - Mass: g, kg and lb.
 - Unsupported units raise a `ValueError`.
 
+## Engineering case studies
+
+The `projects/` directory contains three standalone, documented engineering studies:
+
+1. [Structural beam calculator](projects/structural_beam/README.md) — support reactions, maximum bending moment and elastic deflection for a simply supported beam under a full-span uniformly distributed load.
+2. [Thermal box model](projects/thermal_box/README.md) — a first-order transient thermal model related to insulated-box experiments.
+3. [Concrete slab estimator](projects/construction_estimator/README.md) — concrete volume, waste allowance and material-cost estimation.
+
+These case studies are educational pre-design tools. Their assumptions and limitations are documented; they are not certified design software and must not replace applicable codes or engineering review.
+
 ## Installation
 
 Clone the repository and install it in editable mode:
@@ -105,18 +115,18 @@ GitHub Actions runs this command automatically on pushes to `main` and on pull r
 
 ```text
 Engineering-IoT-Toolkit/
-├── .github/
-│   └── workflows/
-│       └── tests.yml
-├── src/
-│   └── engineering_iot/
-│       ├── sensors.py
-│       ├── temperature.py
-│       └── conversions.py
+├── .github/workflows/tests.yml
+├── projects/
+│   ├── structural_beam/
+│   ├── thermal_box/
+│   ├── construction_estimator/
+│   └── README.md
+├── src/engineering_iot/
 ├── tests/
 │   ├── test_sensors.py
 │   ├── test_temperature.py
-│   └── test_conversions.py
+│   ├── test_conversions.py
+│   └── test_engineering_projects.py
 ├── LICENSE
 ├── README.md
 └── pyproject.toml
@@ -124,7 +134,7 @@ Engineering-IoT-Toolkit/
 
 ## Dependencies
 
-The toolkit uses the Python standard library at runtime. GitHub Actions is used for continuous integration.
+The core toolkit and case studies use the Python standard library at runtime.
 
 ## Contributing
 
