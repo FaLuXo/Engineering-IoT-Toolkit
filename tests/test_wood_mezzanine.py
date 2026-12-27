@@ -128,6 +128,10 @@ class TestMezzanineJoist(unittest.TestCase):
     def test_long_term_deflection(self):
         self.assertAlmostEqual(long_term_deflection(0.002, 0.001, 0.6, 0.3), 0.00438)
 
+    def test_rejects_overflowing_joist_result(self):
+        with self.assertRaises(ValueError):
+            analyze_joist(1e308, 1e308, 1, 1e9, 1)
+
     def test_invalid_inputs(self):
         for args in ((4, 2, 0, 200e9, 1e-5), (4, 2, 0.5, 200e9, 1e-5, -1)):
             with self.subTest(args=args), self.assertRaises(ValueError):
