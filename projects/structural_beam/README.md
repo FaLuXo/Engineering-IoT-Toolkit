@@ -4,7 +4,7 @@ A small Python case study for a prismatic, simply supported beam carrying a unif
 
 ## Model
 
-Inputs: span L (m), distributed load q (N/m), Young's modulus E (Pa), and second moment of area I (m^4).
+Inputs: span L (m), uniformly distributed load q (N/m), Young's modulus E (Pa), and second moment of area I (m⁴). The load is the total line load on the beam; if a floor area load is used, convert it to a line load using the relevant tributary width before calling the function.
 
 For this loading and support condition:
 
