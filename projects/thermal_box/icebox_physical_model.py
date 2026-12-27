@@ -7,12 +7,15 @@ a CFD model or an independently validated prediction.
 from dataclasses import dataclass
 from math import isfinite
 
+from engineering_iot._validation import require_finite_number
+
 @dataclass(frozen=True)
 class IceBoxParameters:
     ambient_temp_c: float = 20.0
     initial_ice_temp_c: float = -18.0
     ice_mass_kg: float = 0.1146
     initial_edge_m: float = 0.05
+    ice_density_kg_m3: float = 917.0
     wall_resistance_k_w: float = 2.15
     wall_to_air_resistance_k_w: float = 2.59
     internal_radiation_h_w_m2k: float = 4.8
@@ -30,22 +33,32 @@ class IceBoxParameters:
     wall_correction: float = 1.0
 
     def validate(self):
+        # Validate types before arithmetic: bool is a Real in Python, but is
+        # never a meaningful physical parameter. Normalize failures to ValueError.
         for name, value in self.__dict__.items():
-            if not isfinite(value):
-                raise ValueError(f"{name} must be finite")
+            require_finite_number(value, name)
         if self.ambient_temp_c <= 0:
             raise ValueError("ambient_temp_c must be above 0 °C for this melting model")
         if self.initial_ice_temp_c > 0:
             raise ValueError("initial_ice_temp_c must not exceed 0 °C")
         for name in ("ice_mass_kg", "initial_edge_m", "air_conductivity_w_mk",
-                     "air_kinematic_viscosity_m2_s", "air_thermal_diffusivity_m2_s",
-                     "air_prandtl", "air_beta_k_inv", "convection_delta_t_k",
-                     "ice_specific_heat_j_kgk", "latent_heat_j_kg",
-                     "end_probe_edge_m"):
+                     "ice_density_kg_m3", "air_kinematic_viscosity_m2_s",
+                     "air_thermal_diffusivity_m2_s", "air_prandtl", "air_beta_k_inv",
+                     "convection_delta_t_k", "ice_specific_heat_j_kgk",
+                     "latent_heat_j_kg", "end_probe_edge_m"):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive")
         if self.end_probe_edge_m >= self.initial_edge_m:
             raise ValueError("end_probe_edge_m must be smaller than initial_edge_m")
+        geometric_mass = self.ice_density_kg_m3 * self.initial_edge_m**3
+        if not isfinite(geometric_mass):
+            raise ValueError("ice geometry produces an unrepresentable mass")
+        relative_mass_error = abs(self.ice_mass_kg - geometric_mass) / geometric_mass
+        if relative_mass_error > 0.02:
+            raise ValueError(
+                "ice_mass_kg is inconsistent with initial_edge_m and "
+                "ice_density_kg_m3 (tolerance: 2%)."
+            )
         if self.wall_resistance_k_w < 0 or self.wall_to_air_resistance_k_w < 0:
             raise ValueError("wall resistances must be non-negative")
         if self.internal_radiation_h_w_m2k < 0 or self.confirmation_time_s < 0:
@@ -103,7 +116,7 @@ def predict_melting_time(params: IceBoxParameters, steps: int = 20000) -> IceBox
     during phase B, as in the report's remaining-time expression.
     """
     params.validate()
-    if not isinstance(steps, int) or steps < 100:
+    if isinstance(steps, bool) or not isinstance(steps, int) or steps < 100:
         raise ValueError("steps must be an integer >= 100")
     a0 = params.initial_edge_m
     r_i0 = ice_side_resistance_k_w(params, a0)
