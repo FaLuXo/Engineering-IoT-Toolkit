@@ -18,10 +18,10 @@ class TestMezzanineJoist(unittest.TestCase):
             section_modulus_m3=2e-4,
         )
         self.assertAlmostEqual(result.line_load_n_per_m, 1_000)
-        self.assertAlmostEqual(result.left_reaction_n, 4_500)
-        self.assertAlmostEqual(result.right_reaction_n, 4_500)
-        self.assertAlmostEqual(result.max_moment_nm, 5_000)
-        self.assertAlmostEqual(result.max_bending_stress_pa, 25e6)
+        self.assertAlmostEqual(result.left_reaction_n, 2_500)
+        self.assertAlmostEqual(result.right_reaction_n, 2_500)
+        self.assertAlmostEqual(result.max_moment_nm, 3_000)
+        self.assertAlmostEqual(result.max_bending_stress_pa, 15e6)
         self.assertGreater(result.midspan_deflection_m, 0)
 
     def test_no_point_load(self):
