@@ -14,11 +14,23 @@ For this loading and support condition:
 
 The deflection formula assumes linear-elastic Euler–Bernoulli beam theory and small displacements.
 
-## Run
+## Reference example
+
+Run the script from the repository root:
 
 ```bash
 python projects/structural_beam/beam_calculator.py
 ```
+
+For the included 4.0 m beam with a 2,000 N/m full-span UDL, E = 210 GPa and I = 8.0 × 10⁻⁶ m⁴, the expected results are:
+
+| Quantity | Result |
+|---|---:|
+| Left and right reactions | 4,000 N each |
+| Maximum bending moment | 4,000 N·m |
+| Maximum elastic deflection | 3.968 mm |
+
+These values are a reproducibility check for the stated idealized load case, not a real member design.
 
 ## Limits
 
