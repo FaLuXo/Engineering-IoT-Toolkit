@@ -1,0 +1,23 @@
+import unittest
+from projects.thermal_box.icebox_physical_model import IceBoxParameters, simulate_melting
+
+class IceBoxTrajectoryTests(unittest.TestCase):
+    def test_trajectory_starts_at_initial_condition_and_ends_at_probe_threshold(self):
+        points = simulate_melting(IceBoxParameters(), sample_interval_s=600)
+        self.assertLess(points[0].ice_temperature_c, 0.0)
+        self.assertEqual(points[0].melted_fraction, 0.0)
+        self.assertAlmostEqual(points[-1].melted_fraction, 1.0 - (0.007 / 0.05)**3)
+        self.assertAlmostEqual(points[-1].cube_edge_m, 0.007, places=6)
+        self.assertGreater(points[-1].elapsed_s, points[0].elapsed_s)
+
+    def test_melt_fraction_is_monotonic(self):
+        points = simulate_melting(IceBoxParameters(), sample_interval_s=300)
+        fractions = [p.melted_fraction for p in points]
+        self.assertEqual(fractions, sorted(fractions))
+
+    def test_invalid_sampling_interval_rejected(self):
+        with self.assertRaises(ValueError):
+            simulate_melting(IceBoxParameters(), sample_interval_s=0)
+
+if __name__ == "__main__":
+    unittest.main()
