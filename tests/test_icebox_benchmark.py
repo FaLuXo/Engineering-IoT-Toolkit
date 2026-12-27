@@ -1,7 +1,8 @@
 import unittest
+from math import nan
 
 from projects.thermal_box.icebox_benchmark import (
-    HOURLY_BENCHMARK, benchmark_summary, remaining_time_metrics,
+    HOURLY_BENCHMARK, HourlyBenchmark, benchmark_summary, remaining_time_metrics,
 )
 
 
@@ -23,15 +24,34 @@ class TestIceBoxReportBenchmark(unittest.TestCase):
 
     def test_hourly_rows_and_fraction_bounds(self):
         self.assertEqual(len(HOURLY_BENCHMARK), 8)
+        self.assertIsNone(HOURLY_BENCHMARK[0].water_melted_fraction)
         for row in HOURLY_BENCHMARK:
             self.assertGreaterEqual(row.board_melted_fraction, 0)
             self.assertLessEqual(row.board_melted_fraction, 1)
-            self.assertGreaterEqual(row.water_melted_fraction, 0) if row.elapsed_hour else None
-            self.assertLessEqual(row.water_melted_fraction, 1) if row.elapsed_hour else None
+            if row.water_melted_fraction is not None:
+                self.assertGreaterEqual(row.water_melted_fraction, 0)
+                self.assertLessEqual(row.water_melted_fraction, 1)
 
     def test_custom_empty_benchmark_rejected(self):
         with self.assertRaises(ValueError):
             remaining_time_metrics(())
+
+    def test_invalid_rows_and_non_finite_values_rejected(self):
+        invalid = (
+            (object(),),
+            (HourlyBenchmark(0, nan, 470, 0, None, 1),),
+            (HourlyBenchmark(0, 10, 9, 1.1, None, 1),),
+            (HourlyBenchmark(-1, 10, 9, 0.5, None, 1),),
+            (HourlyBenchmark(0, 10, 9, 0.5, 0.2, 0),),
+        )
+        for rows in invalid:
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                remaining_time_metrics(rows)
+
+    def test_unrepresentable_metric_rejected(self):
+        rows = (HourlyBenchmark(0, 1e308, 0, 0, None, 1),)
+        with self.assertRaises(ValueError):
+            remaining_time_metrics(rows)
 
 
 if __name__ == "__main__":
