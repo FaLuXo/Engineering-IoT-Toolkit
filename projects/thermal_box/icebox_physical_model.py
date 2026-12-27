@@ -50,8 +50,11 @@ class IceBoxParameters:
                 raise ValueError(f"{name} must be positive")
         if self.end_probe_edge_m >= self.initial_edge_m:
             raise ValueError("end_probe_edge_m must be smaller than initial_edge_m")
-        geometric_mass = self.ice_density_kg_m3 * self.initial_edge_m**3
-        if not isfinite(geometric_mass):
+        try:
+            geometric_mass = self.ice_density_kg_m3 * self.initial_edge_m**3
+        except OverflowError as exc:
+            raise ValueError("ice geometry produces an unrepresentable mass") from exc
+        if not isfinite(geometric_mass) or geometric_mass <= 0:
             raise ValueError("ice geometry produces an unrepresentable mass")
         relative_mass_error = abs(self.ice_mass_kg - geometric_mass) / geometric_mass
         if relative_mass_error > 0.02:
@@ -79,21 +82,35 @@ class IceBoxPrediction:
 
 
 def cube_area_m2(edge_m: float) -> float:
-    if not isfinite(edge_m) or edge_m <= 0:
+    edge_m = require_finite_number(edge_m, "edge_m")
+    if edge_m <= 0:
         raise ValueError("edge_m must be finite and positive")
-    return 6.0 * edge_m**2
+    try:
+        area = 6.0 * edge_m**2
+    except OverflowError as exc:
+        raise ValueError("cube area is not representable") from exc
+    if not isfinite(area):
+        raise ValueError("cube area is not representable")
+    return area
 
 
 def churchill_chu_cube_h(params: IceBoxParameters, edge_m: float) -> float:
     """Churchill–Chu natural-convection estimate used by the project report."""
     params.validate()
-    if not isfinite(edge_m) or edge_m <= 0:
+    edge_m = require_finite_number(edge_m, "edge_m")
+    if edge_m <= 0:
         raise ValueError("edge_m must be finite and positive")
-    ra = (9.81 * params.air_beta_k_inv * params.convection_delta_t_k * edge_m**3 /
-          (params.air_kinematic_viscosity_m2_s * params.air_thermal_diffusivity_m2_s))
-    pr_factor = (1.0 + (0.492 / params.air_prandtl)**(9.0 / 16.0))**(8.0 / 27.0)
-    nu = (0.825 + 0.387 * ra**(1.0 / 6.0) / pr_factor)**2
-    return nu * params.air_conductivity_w_mk / edge_m
+    try:
+        ra = (9.81 * params.air_beta_k_inv * params.convection_delta_t_k * edge_m**3 /
+              (params.air_kinematic_viscosity_m2_s * params.air_thermal_diffusivity_m2_s))
+        pr_factor = (1.0 + (0.492 / params.air_prandtl)**(9.0 / 16.0))**(8.0 / 27.0)
+        nu = (0.825 + 0.387 * ra**(1.0 / 6.0) / pr_factor)**2
+        coefficient = nu * params.air_conductivity_w_mk / edge_m
+    except (OverflowError, ZeroDivisionError) as exc:
+        raise ValueError("natural-convection calculation is not representable") from exc
+    if not isfinite(coefficient) or coefficient <= 0:
+        raise ValueError("natural-convection coefficient is not representable")
+    return coefficient
 
 
 def ice_side_resistance_k_w(params: IceBoxParameters, edge_m: float) -> float:
