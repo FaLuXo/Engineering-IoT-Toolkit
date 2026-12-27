@@ -10,7 +10,7 @@ class TestSimplySupportedBeam(unittest.TestCase):
         self.assertAlmostEqual(result.left_reaction_n, 4000.0)
         self.assertAlmostEqual(result.right_reaction_n, 4000.0)
         self.assertAlmostEqual(result.max_moment_nm, 4000.0)
-        self.assertAlmostEqual(result.max_deflection_m, 0.000992063492063492)
+        self.assertAlmostEqual(result.max_deflection_m, 0.003968253968253968)
 
     def test_zero_udl_has_zero_response(self):
         result = analyze_udl(4.0, 0.0, 210e9, 8.0e-6)
