@@ -15,6 +15,23 @@ class IceBoxTrajectoryTests(unittest.TestCase):
         fractions = [p.melted_fraction for p in points]
         self.assertEqual(fractions, sorted(fractions))
 
+    def test_confirmation_period_is_included_without_more_melting(self):
+        points = simulate_melting(IceBoxParameters(), sample_interval_s=300)
+        threshold, confirmation = points[-2], points[-1]
+        self.assertEqual(threshold.phase, "melting")
+        self.assertEqual(confirmation.phase, "confirmation")
+        self.assertAlmostEqual(
+            confirmation.elapsed_s - threshold.elapsed_s, 180.0
+        )
+        self.assertEqual(confirmation.melted_fraction, threshold.melted_fraction)
+        self.assertEqual(confirmation.heat_flow_w, 0.0)
+
+    def test_zero_confirmation_time_does_not_add_duplicate_point(self):
+        points = simulate_melting(
+            IceBoxParameters(confirmation_time_s=0.0), sample_interval_s=300
+        )
+        self.assertNotEqual(points[-1].phase, "confirmation")
+
     def test_invalid_sampling_interval_rejected(self):
         with self.assertRaises(ValueError):
             simulate_melting(IceBoxParameters(), sample_interval_s=0)
