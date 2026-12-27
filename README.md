@@ -20,7 +20,7 @@ The repository documents how assumptions, units, validation evidence and data pr
 ## Engineering case studies
 
 1. [Structural beam calculator](projects/structural_beam/README.md) — simply supported beam under full-span uniformly distributed load.
-2. [Thermal box model](projects/thermal_box/README.md) — first-order lumped thermal response and experimental comparison metrics.
+2. [Thermal box models](projects/thermal_box/README.md) — first-order enclosure response and a separate physics-based Ice Box melting model (available on an open pull request).
 3. [Concrete slab estimator](projects/construction_estimator/README.md) — concrete volume, waste allowance and material-cost estimation.
 4. [Timber mezzanine joist study](projects/wood_mezzanine/README.md) — preliminary elastic bending, shear and optional bearing-stress estimates.
 
@@ -83,7 +83,7 @@ The installable distribution contains the `engineering_iot` package. The `projec
 
 ## Scope and safety
 
-Structural calculations are simplified educational models. They do not establish code compliance or structural safety. The thermal model does not represent phase change or melting ice. Cost estimates omit labor, transport, taxes and many construction operations.
+Structural calculations are simplified educational models. They do not establish code compliance or structural safety. The generic first-order thermal model does not represent phase change. A separate physics-based Ice Box melting model is proposed in [PR #2](https://github.com/FaLuXo/Engineering-IoT-Toolkit/pull/2) and remains subject to review. Cost estimates omit labor, transport, taxes and many construction operations.
 
 ## Citation
 
