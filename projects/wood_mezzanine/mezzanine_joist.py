@@ -109,23 +109,41 @@ def screen_joist_demands(
     }
     if any(value <= 0 for value in limits.values()):
         raise ValueError("All design limits must be finite and positive.")
-    demands = (
+    raw_demands = (
         result.max_bending_stress_pa,
         result.max_rectangular_shear_stress_pa,
         result.support_bearing_stress_pa,
     )
-    if any(value is None for value in demands):
+    if any(value is None for value in raw_demands):
         raise ValueError(
             "Bending, shear and bearing stresses must be available; "
             "supply section modulus, width, depth and bearing length."
         )
-    if result.midspan_deflection_m < 0:
-        raise ValueError("Deflection demand must be non-negative.")
-    ratios = (
-        result.max_bending_stress_pa / limits["bending_design_strength_pa"],
-        result.max_rectangular_shear_stress_pa / limits["shear_design_strength_pa"],
-        result.support_bearing_stress_pa / limits["bearing_design_strength_pa"],
-        result.midspan_deflection_m / limits["deflection_limit_m"],
+    demand_names = (
+        "max_bending_stress_pa",
+        "max_rectangular_shear_stress_pa",
+        "support_bearing_stress_pa",
+        "midspan_deflection_m",
+    )
+    demands = tuple(
+        require_finite_number(value, name)
+        for value, name in zip(
+            (*raw_demands, result.midspan_deflection_m), demand_names
+        )
+    )
+    if any(value < 0 for value in demands):
+        raise ValueError("All demand values must be non-negative.")
+    ratios = tuple(
+        demand / limit
+        for demand, limit in zip(
+            demands,
+            (
+                limits["bending_design_strength_pa"],
+                limits["shear_design_strength_pa"],
+                limits["bearing_design_strength_pa"],
+                limits["deflection_limit_m"],
+            ),
+        )
     )
     return JoistScreeningResult(*ratios, all(ratio <= 1.0 for ratio in ratios))
 
