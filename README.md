@@ -21,7 +21,7 @@ The project is designed for engineering students, makers and developers who need
 - Power: W, kW and hp.
 - Length: mm, cm, m and inch.
 - Mass: g, kg and lb.
-- Unsupported units raise a `ValueError`.
+- Unit names are case-insensitive and surrounding whitespace is ignored.\n- Non-finite numeric inputs and unsupported units raise a `ValueError`.\n- Temperature conversions reject values below absolute zero in every supported scale.
 
 ## Engineering case studies
 
@@ -95,7 +95,7 @@ print(convert_length(1, "inch", "mm"))      # 25.4
 print(convert_mass(1, "kg", "g"))           # 1000.0
 ```
 
-## Running tests
+## Input validation\n\nPublic numerical functions reject booleans, non-real values, NaN and infinite values. Temperature conversions also enforce absolute-zero limits: -273.15 °C, -459.67 °F and 0 K. Linear sensor calibration intentionally extrapolates when a raw reading falls outside the supplied calibration interval; callers should decide whether that behavior is appropriate for their sensor.\n\n## Running tests
 
 ```bash
 python -m unittest discover -s tests -v
