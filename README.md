@@ -1,5 +1,7 @@
 # Engineering IoT Toolkit
 
+[![Python Tests](https://github.com/FaLuXo/Engineering-IoT-Toolkit/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/FaLuXo/Engineering-IoT-Toolkit/actions/workflows/tests.yml) [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)](https://www.python.org/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A lightweight, open-source Python toolkit for practical engineering calculations, sensor calibration and IoT data processing.
 
 The project is designed for engineering students, makers and developers who need small, reusable utilities without additional runtime dependencies.
@@ -81,7 +83,7 @@ Structural calculations are simplified educational models. They do not establish
 
 ## Contributing and license
 
-Bug reports, documentation improvements and focused contributions are welcome. Add tests for new functionality. Distributed under the MIT License; see [LICENSE](LICENSE).
+Bug reports, documentation improvements and focused contributions are welcome. Please read the [contribution guide](CONTRIBUTING.md) and add tests for new functionality. Distributed under the MIT License; see [LICENSE](LICENSE).
 
 ## Author
 
