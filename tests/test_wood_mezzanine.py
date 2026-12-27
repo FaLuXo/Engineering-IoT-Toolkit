@@ -46,6 +46,24 @@ class TestMezzanineJoist(unittest.TestCase):
         self.assertAlmostEqual(result.max_rectangular_shear_stress_pa / 1e6, 0.14426, places=4)
         self.assertAlmostEqual(result.support_bearing_stress_pa / 1e6, 0.27478, places=4)
 
+
+    def test_rejects_inconsistent_rectangular_section_properties(self):
+        with self.assertRaises(ValueError):
+            analyze_joist(
+                3.05, 2.943, 0.3, 11e9, 1e-5,
+                section_modulus_m3=4.6666666667e-4,
+                section_width_m=0.07, section_depth_m=0.2,
+                bearing_length_m=0.07,
+            )
+        inertia, _ = rectangular_section_properties(0.07, 0.2)
+        with self.assertRaises(ValueError):
+            analyze_joist(
+                3.05, 2.943, 0.3, 11e9, inertia,
+                section_modulus_m3=1e-3,
+                section_width_m=0.07, section_depth_m=0.2,
+                bearing_length_m=0.07,
+            )
+
     def test_long_term_deflection(self):
         self.assertAlmostEqual(long_term_deflection(0.002, 0.001, 0.6, 0.3), 0.00438)
 
