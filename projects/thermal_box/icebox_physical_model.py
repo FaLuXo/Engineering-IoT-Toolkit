@@ -1,0 +1,135 @@
+"""Physics-based Ice Box model following the report's section 4 network.
+
+This is a quasi-steady resistance-network model with lumped ice, a warming
+phase, and a shrinking-cube melting phase. It is an engineering estimate, not
+a CFD model or an independently validated prediction.
+"""
+from dataclasses import dataclass
+from math import isfinite
+
+@dataclass(frozen=True)
+class IceBoxParameters:
+    ambient_temp_c: float = 20.0
+    initial_ice_temp_c: float = -18.0
+    ice_mass_kg: float = 0.1146
+    initial_edge_m: float = 0.05
+    wall_resistance_k_w: float = 2.15
+    wall_to_air_resistance_k_w: float = 2.59
+    internal_radiation_h_w_m2k: float = 4.8
+    air_conductivity_w_mk: float = 0.0257
+    air_kinematic_viscosity_m2_s: float = 15.0e-6
+    air_thermal_diffusivity_m2_s: float = 21.5e-6
+    air_prandtl: float = 0.70
+    air_beta_k_inv: float = 1.0 / 293.0
+    convection_delta_t_k: float = 12.8
+    ice_specific_heat_j_kgk: float = 2100.0
+    latent_heat_j_kg: float = 334000.0
+    end_probe_edge_m: float = 0.007
+    confirmation_time_s: float = 180.0
+    ice_side_correction: float = 1.0
+    wall_correction: float = 1.0
+
+    def validate(self):
+        for name, value in self.__dict__.items():
+            if not isfinite(value):
+                raise ValueError(f"{name} must be finite")
+        if self.ambient_temp_c <= 0:
+            raise ValueError("ambient_temp_c must be above 0 °C for this melting model")
+        if self.initial_ice_temp_c > 0:
+            raise ValueError("initial_ice_temp_c must not exceed 0 °C")
+        for name in ("ice_mass_kg", "initial_edge_m", "air_conductivity_w_mk",
+                     "air_kinematic_viscosity_m2_s", "air_thermal_diffusivity_m2_s",
+                     "air_prandtl", "ice_specific_heat_j_kgk", "latent_heat_j_kg",
+                     "end_probe_edge_m"):
+            if getattr(self, name) <= 0:
+                raise ValueError(f"{name} must be positive")
+        if self.end_probe_edge_m >= self.initial_edge_m:
+            raise ValueError("end_probe_edge_m must be smaller than initial_edge_m")
+        if self.wall_resistance_k_w < 0 or self.wall_to_air_resistance_k_w < 0:
+            raise ValueError("wall resistances must be non-negative")
+        if self.internal_radiation_h_w_m2k < 0 or self.confirmation_time_s < 0:
+            raise ValueError("radiation coefficient and confirmation time must be non-negative")
+        if self.ice_side_correction <= 0 or self.wall_correction <= 0:
+            raise ValueError("correction factors must be positive")
+
+@dataclass(frozen=True)
+class IceBoxPrediction:
+    convection_coefficient_w_m2k: float
+    initial_ice_resistance_k_w: float
+    initial_total_resistance_k_w: float
+    initial_heat_flow_w: float
+    warming_time_s: float
+    melting_time_s: float
+    confirmation_time_s: float
+    total_time_s: float
+
+
+def cube_area_m2(edge_m: float) -> float:
+    if not isfinite(edge_m) or edge_m <= 0:
+        raise ValueError("edge_m must be finite and positive")
+    return 6.0 * edge_m**2
+
+
+def churchill_chu_cube_h(params: IceBoxParameters, edge_m: float) -> float:
+    """Churchill–Chu natural-convection estimate used by the project report."""
+    params.validate()
+    if not isfinite(edge_m) or edge_m <= 0:
+        raise ValueError("edge_m must be finite and positive")
+    ra = (9.81 * params.air_beta_k_inv * params.convection_delta_t_k * edge_m**3 /
+          (params.air_kinematic_viscosity_m2_s * params.air_thermal_diffusivity_m2_s))
+    pr_factor = (1.0 + (0.492 / params.air_prandtl)**(9.0 / 16.0))**(8.0 / 27.0)
+    nu = (0.825 + 0.387 * ra**(1.0 / 6.0) / pr_factor)**2
+    return nu * params.air_conductivity_w_mk / edge_m
+
+
+def ice_side_resistance_k_w(params: IceBoxParameters, edge_m: float) -> float:
+    """Parallel combination of wall-air-ice convection and wall-ice radiation."""
+    area = cube_area_m2(edge_m)
+    h_conv = churchill_chu_cube_h(params, edge_m)
+    r_conv = params.wall_to_air_resistance_k_w + 1.0 / (h_conv * area)
+    g_rad = params.internal_radiation_h_w_m2k * area
+    conductance = 1.0 / r_conv + g_rad
+    if conductance <= 0:
+        raise ValueError("ice-side conductance must be positive")
+    return 1.0 / conductance
+
+
+def predict_melting_time(params: IceBoxParameters, steps: int = 20000) -> IceBoxPrediction:
+    """Predict warm-up, melting to the 7 mm probe threshold, and confirmation.
+
+    The melt integral is evaluated numerically over remaining ice fraction.
+    Ambient-to-ice temperature difference is approximated by ambient_temp_c
+    during phase B, as in the report's remaining-time expression.
+    """
+    params.validate()
+    if not isinstance(steps, int) or steps < 100:
+        raise ValueError("steps must be an integer >= 100")
+    a0 = params.initial_edge_m
+    r_i0 = ice_side_resistance_k_w(params, a0)
+    r_tot0 = params.wall_resistance_k_w + r_i0
+    h0 = churchill_chu_cube_h(params, a0)
+    q0 = params.ambient_temp_c / r_tot0
+
+    # Phase A: sensible heating, using the report's mean driving-temperature
+    # approximation (ambient - half the initial ice-to-zero temperature rise).
+    sensible_energy = (params.ice_mass_kg * params.ice_specific_heat_j_kgk *
+                       abs(params.initial_ice_temp_c))
+    mean_delta_t = params.ambient_temp_c - 0.5 * params.initial_ice_temp_c
+    q_warm = mean_delta_t / r_tot0
+    warming_time = sensible_energy / q_warm if sensible_energy else 0.0
+
+    s_end = (params.end_probe_edge_m / a0)**3
+    ds = (1.0 - s_end) / steps
+    melt_time = 0.0
+    for i in range(steps):
+        # Midpoint integration of R_i(a0*s^(1/3)) over remaining fraction s.
+        s = 1.0 - (i + 0.5) * ds
+        edge = a0 * s**(1.0 / 3.0)
+        resistance = (params.wall_correction * params.wall_resistance_k_w +
+                      params.ice_side_correction * ice_side_resistance_k_w(params, edge))
+        melt_time += (params.ice_mass_kg * params.latent_heat_j_kg /
+                      params.ambient_temp_c) * resistance * ds
+
+    total = warming_time + melt_time + params.confirmation_time_s
+    return IceBoxPrediction(h0, r_i0, r_tot0, q0, warming_time, melt_time,
+                            params.confirmation_time_s, total)
