@@ -39,7 +39,8 @@ class IceBoxParameters:
             raise ValueError("initial_ice_temp_c must not exceed 0 °C")
         for name in ("ice_mass_kg", "initial_edge_m", "air_conductivity_w_mk",
                      "air_kinematic_viscosity_m2_s", "air_thermal_diffusivity_m2_s",
-                     "air_prandtl", "ice_specific_heat_j_kgk", "latent_heat_j_kg",
+                     "air_prandtl", "air_beta_k_inv", "convection_delta_t_k",
+                     "ice_specific_heat_j_kgk", "latent_heat_j_kg",
                      "end_probe_edge_m"):
             if getattr(self, name) <= 0:
                 raise ValueError(f"{name} must be positive")
