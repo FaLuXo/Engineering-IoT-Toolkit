@@ -31,7 +31,8 @@ def linear_calibration(
         raise ValueError("Calibration range cannot be zero.")
 
     ratio = (raw_value - raw_min) / (raw_max - raw_min)
-    return engineering_min + ratio * (engineering_max - engineering_min)
+    result = engineering_min + ratio * (engineering_max - engineering_min)
+    return require_finite_number(result, "calibrated result")
 
 
 def moving_average(values: Iterable[float], window: int) -> list[float]:
