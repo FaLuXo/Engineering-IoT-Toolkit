@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from engineering_iot._validation import require_finite_number
+
 
 @dataclass(frozen=True)
 class BeamResult:
@@ -17,7 +19,17 @@ def analyze_udl(span_m: float, load_n_per_m: float, young_modulus_pa: float,
 
     Assumes a prismatic, simply supported Euler-Bernoulli beam,
     linear-elastic material, small deflection and a UDL over the full span.
+    The equations and load case are unchanged; inputs must be finite.
     """
+    span_m, load_n_per_m, young_modulus_pa, second_moment_m4 = (
+        require_finite_number(value, name)
+        for value, name in (
+            (span_m, "span_m"),
+            (load_n_per_m, "load_n_per_m"),
+            (young_modulus_pa, "young_modulus_pa"),
+            (second_moment_m4, "second_moment_m4"),
+        )
+    )
     values = (span_m, load_n_per_m, young_modulus_pa, second_moment_m4)
     if any(value < 0 for value in values):
         raise ValueError("Inputs must be non-negative.")
