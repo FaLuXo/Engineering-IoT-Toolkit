@@ -87,7 +87,7 @@ If you use this toolkit in academic work, cite it using the metadata in [`CITATI
 
 ## Contributing and license
 
-Bug reports, documentation improvements and focused contributions are welcome. Please read the [contribution guide](CONTRIBUTING.md) and add tests for new functionality. Distributed under the MIT License; see [LICENSE](LICENSE).
+Bug reports, documentation improvements and focused contributions are welcome. Please read the [contribution guide](CONTRIBUTING.md) and add tests for new functionality. For vulnerability reports, follow [SECURITY.md](SECURITY.md). Distributed under the MIT License; see [LICENSE](LICENSE).
 
 ## Author
 
