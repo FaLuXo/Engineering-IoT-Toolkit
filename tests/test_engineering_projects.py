@@ -54,6 +54,10 @@ class TestSlabEstimator(unittest.TestCase):
         self.assertAlmostEqual(result.order_volume_m3, 6.3)
         self.assertAlmostEqual(result.material_cost, 787.5)
 
+    def test_rejects_overflowing_estimate(self):
+        with self.assertRaises(ValueError):
+            estimate_slab(1e308, 1e308, 1, 100)
+
     def test_invalid_values(self):
         for args in ((8, 5, 0.15, 125, 1.5), (8, 5, 0.15, -1, 0),
                      (8, 5, 0.15, inf, 0), (8, 5, 0.15, 125, nan)):
