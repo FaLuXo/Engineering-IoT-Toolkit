@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from projects.thermal_box.icebox_benchmark import HOURLY_BENCHMARK, benchmark_summary
+from projects.thermal_box.icebox_benchmark import HOURLY_BENCHMARK
 from projects.thermal_box.icebox_physical_model import IceBoxParameters, simulate_melting
 
 
@@ -117,7 +117,6 @@ def write_plot(output_dir, trajectory, comparison, metrics, params):
     ax.grid(True, alpha=0.3)
     ax.legend()
 
-    summary = benchmark_summary()
     fig.suptitle(
         "Ice Box — model trajectory and report-level comparison\n"
         f"Simulation: {params.ambient_temp_c:.1f} °C ambient, "
@@ -144,7 +143,7 @@ def main():
     write_csv(args.output_dir, trajectory, comparison)
     write_plot(args.output_dir, trajectory, comparison, metrics, params)
 
-    print(f"Modelled duration to 7 mm probe threshold: {trajectory[-1].elapsed_s / 60:.1f} min")
+    print(f"Modelled duration including 7 mm threshold confirmation: {trajectory[-1].elapsed_s / 60:.1f} min")
     print(f"Report benchmark MAE: {metrics['mae_min']:.1f} min")
     print(f"Report benchmark RMSE: {metrics['rmse_min']:.1f} min")
     print(f"Report benchmark bias: {metrics['bias_min']:.1f} min")
