@@ -19,5 +19,22 @@ class IceBoxTrajectoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             simulate_melting(IceBoxParameters(), sample_interval_s=0)
 
+    def test_invalid_natural_convection_properties_rejected(self):
+        for params in (
+            IceBoxParameters(air_beta_k_inv=0.0),
+            IceBoxParameters(air_beta_k_inv=-1e-3),
+            IceBoxParameters(convection_delta_t_k=0.0),
+            IceBoxParameters(convection_delta_t_k=-2.0),
+        ):
+            with self.subTest(params=params), self.assertRaises(ValueError):
+                simulate_melting(params)
+
+    def test_trajectory_has_finite_nonnegative_heat_flow(self):
+        points = simulate_melting(IceBoxParameters(), sample_interval_s=600)
+        self.assertTrue(all(p.heat_flow_w >= 0 for p in points))
+        self.assertTrue(all(
+            p.heat_flow_w < float("inf") for p in points
+        ))
+
 if __name__ == "__main__":
     unittest.main()
