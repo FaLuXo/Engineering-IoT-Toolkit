@@ -1,5 +1,7 @@
 import unittest
-from projects.thermal_box.icebox_physical_model import IceBoxParameters, simulate_melting
+from projects.thermal_box.icebox_physical_model import (
+    IceBoxParameters, predict_melting_time, simulate_melting,
+)
 
 class IceBoxTrajectoryTests(unittest.TestCase):
     def test_trajectory_starts_at_initial_condition_and_ends_at_probe_threshold(self):
@@ -14,6 +16,31 @@ class IceBoxTrajectoryTests(unittest.TestCase):
         points = simulate_melting(IceBoxParameters(), sample_interval_s=300)
         fractions = [p.melted_fraction for p in points]
         self.assertEqual(fractions, sorted(fractions))
+
+    def test_prediction_and_trajectory_agree_across_conditions(self):
+        cases = (
+            IceBoxParameters(),
+            IceBoxParameters(ambient_temp_c=18.0, initial_ice_temp_c=-10.0),
+            IceBoxParameters(ambient_temp_c=24.0, initial_ice_temp_c=-5.0),
+            IceBoxParameters(ambient_temp_c=23.8, initial_ice_temp_c=-0.2),
+        )
+        for params in cases:
+            with self.subTest(
+                ambient_temp_c=params.ambient_temp_c,
+                initial_ice_temp_c=params.initial_ice_temp_c,
+            ):
+                prediction = predict_melting_time(params)
+                trajectory = simulate_melting(
+                    params, sample_interval_s=900, integration_step_s=0.5
+                )
+                simulated_duration = trajectory[-1].elapsed_s
+                relative_error = abs(
+                    simulated_duration - prediction.total_time_s
+                ) / prediction.total_time_s
+                # The predictor uses the report's mean-driving-temperature
+                # warm-up approximation; the trajectory integrates the heat
+                # balance. A 2% envelope allows this known method difference.
+                self.assertLess(relative_error, 0.02)
 
     def test_confirmation_period_is_included_without_more_melting(self):
         points = simulate_melting(IceBoxParameters(), sample_interval_s=300)
