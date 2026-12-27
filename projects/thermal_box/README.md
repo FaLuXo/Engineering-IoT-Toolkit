@@ -5,6 +5,7 @@
 - `thermal_model.py`: generic first-order, single-node RC enclosure approximation.
 - `icebox_physical_model.py`: quasi-steady thermal-resistance model for the Ice Box Challenge, based on section 4 of the supplied final technical report.
 - `icebox_benchmark.py`: hourly remaining-time comparison transcribed from the report's section 8.
+- `simulate_melting()`: time-resolved trajectory with ice temperature, melted fraction, remaining mass, cube edge and heat flow.
 
 The physical model has two phases: sensible warming of the ice to 0 °C, then melting with a shrinking cube. It recalculates natural convection using the Churchill–Chu correlation and combines the internal convection path with direct wall-to-ice radiation in parallel. The wall and wall-to-air resistances remain fixed; the ice-side resistance changes with cube edge.
 
@@ -23,6 +24,21 @@ print(f"Total: {result.total_time_s / 3600:.2f} h")
 ```
 
 The default parameters reproduce the report's nominal 20 °C case: initial convection coefficient about 5.36 W/(m²·K), ice-side resistance about 7.22 K/W, total resistance about 9.37 K/W, and initial heat flow about 2.13 W. The predicted duration is close to 10 hours.
+
+
+## Time-resolved trajectory
+
+`simulate_melting()` returns sampled time points for the warm-up and melting phases. Each point contains elapsed time, ice temperature, melted fraction, remaining ice mass, cube edge, heat flow and phase. The simulation uses a 2 s integration step by default and can be sampled every 5 minutes:
+
+```python
+from projects.thermal_box.icebox_physical_model import IceBoxParameters, simulate_melting
+
+trajectory = simulate_melting(IceBoxParameters(), sample_interval_s=300)
+for point in trajectory:
+    print(point.elapsed_s / 3600, point.melted_fraction, point.heat_flow_w)
+```
+
+The last point corresponds to the report's 7 mm probe-exposure threshold, not complete disappearance of all ice. The trajectory is a model output, not measured sensor data.
 
 ## Assumptions and limitations
 
