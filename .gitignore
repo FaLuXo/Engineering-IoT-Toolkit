@@ -20,9 +20,6 @@ wheelhouse/
 
 # Generated engineering outputs
 artifacts/
-*.csv
-*.png
-*.svg
 
 # Editors and operating systems
 .vscode/
