@@ -30,8 +30,11 @@ def linear_calibration(
     if raw_max == raw_min:
         raise ValueError("Calibration range cannot be zero.")
 
-    ratio = (raw_value - raw_min) / (raw_max - raw_min)
-    result = engineering_min + ratio * (engineering_max - engineering_min)
+    try:
+        ratio = (raw_value - raw_min) / (raw_max - raw_min)
+        result = engineering_min + ratio * (engineering_max - engineering_min)
+    except OverflowError as exc:
+        raise ValueError("Calibration inputs produce an unrepresentable result.") from exc
     return require_finite_number(result, "calibrated result")
 
 
@@ -40,14 +43,25 @@ def moving_average(values: Iterable[float], window: int) -> list[float]:
     if not isinstance(window, int) or isinstance(window, bool) or window <= 0:
         raise ValueError("Window must be a positive integer.")
 
+    try:
+        iterator = iter(values)
+    except TypeError as exc:
+        raise ValueError("Values must be an iterable of finite real numbers.") from exc
+
     samples = deque()
-    total = 0.0
     results = []
-    for index, value in enumerate(values):
+    for index, value in enumerate(iterator):
         sample = require_finite_number(value, f"values[{index}]")
         samples.append(sample)
-        total += sample
         if len(samples) > window:
-            total -= samples.popleft()
-        results.append(total / len(samples))
+            samples.popleft()
+
+        # Scaling before summation avoids overflowing when large finite samples
+        # have a representable average (for example, [1e308, 1e308]).
+        scale = max(abs(item) for item in samples)
+        if scale == 0:
+            average = 0.0
+        else:
+            average = (sum(item / scale for item in samples) / len(samples)) * scale
+        results.append(require_finite_number(average, f"moving_average[{index}]"))
     return results
