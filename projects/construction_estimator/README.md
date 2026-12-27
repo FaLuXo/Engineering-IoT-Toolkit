@@ -4,15 +4,15 @@ A transparent quantity and material-cost estimator for a simple rectangular conc
 
 ## Inputs and outputs
 
-Inputs: length, width, thickness, and concrete unit price. Outputs: geometric volume and estimated material cost.
+Inputs (SI units): length L (m), width W (m), thickness e (m), concrete unit price (currency/m³), and optional waste fraction (dimensionless, from 0 to 1). Outputs are net geometric volume (m³), order volume including waste (m³), and estimated material cost in the same currency as the unit price.
 
 The calculation is:
 
-V = L × W × e
+- Net volume: V = L × W × e
+- Order volume: Vorder = V × (1 + waste fraction)
+- Material cost: C = Vorder × unit price
 
-Cost = V × unit price
-
-An optional waste factor can be applied to the volume before estimating cost.
+The waste fraction is applied to the volume before cost calculation. A value of 0.05 means 5% additional volume. The calculator does not select a waste allowance or currency for the user.
 
 ## Run
 
