@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software in academic work, please cite it using the metadata below."
+title: "Engineering IoT Toolkit"
+type: software
+authors:
+  - name: "FaLuXo"
+version: "0.1.0"
+date-released: "2026-12-27"
+url: "https://github.com/FaLuXo/Engineering-IoT-Toolkit"
+license: MIT
+abstract: "A lightweight Python toolkit and collection of educational engineering case studies covering sensor calibration, unit conversion, thermal modelling, structural calculations, and construction quantity estimation."
+keywords:
+  - engineering
+  - Python
+  - IoT
+  - sensor calibration
+  - thermal modelling
+  - structural analysis
+  - construction estimation
