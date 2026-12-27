@@ -38,7 +38,7 @@ for point in trajectory:
     print(point.elapsed_s / 3600, point.melted_fraction, point.heat_flow_w)
 ```
 
-The last point corresponds to the report's 7 mm probe-exposure threshold, not complete disappearance of all ice. The trajectory is a model output, not measured sensor data.
+The final melting point reaches the report's 7 mm probe-exposure threshold, not complete disappearance of all ice. When the confirmation interval is non-zero, the returned trajectory ends with an additional `confirmation` point 180 seconds later; its melted fraction and residual edge remain unchanged and its heat flow is set to zero. The trajectory is a model output, not measured sensor data.
 
 ## Assumptions and limitations
 
