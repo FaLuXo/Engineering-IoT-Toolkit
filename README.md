@@ -26,6 +26,22 @@ The repository documents how assumptions, units, validation evidence and data pr
 
 These are educational tools with documented assumptions. They are not certified design software and must not replace applicable codes or qualified engineering review.
 
+## Technical practices demonstrated
+
+This repository is intended to be reviewable as an engineering portfolio, not just a collection of scripts.
+
+| Area | Evidence in the repository |
+|---|---|
+| Python development | Reusable package under `src/engineering_iot/`, public functions and input validation |
+| Numerical engineering | Explicit equations, SI-unit conventions and stated boundary conditions |
+| Structural reasoning | Separate beam and timber-joist calculations, with elastic demand estimates distinguished from code checks |
+| Thermal modelling | First-order enclosure response, plus report-derived Ice Box model work tracked separately in [PR #2](https://github.com/FaLuXo/Engineering-IoT-Toolkit/pull/2) |
+| Construction quantities | Transparent slab-volume and material-cost calculation with an explicit waste allowance |
+| Verification | Unit tests, edge-case checks, Python 3.10–3.13 CI and wheel-build verification |
+| Technical communication | Project-level explanations of assumptions, model scope, limitations and data provenance |
+
+The case studies are deliberately separated from the installable utility package. This keeps the reusable library small while making the engineering work easy to inspect and reproduce.
+
 ## Installation
 
 ```bash
