@@ -45,6 +45,13 @@ class TestMovingAverage(unittest.TestCase):
         with self.assertRaises(ValueError):
             moving_average([1, nan, 3], 2)
 
+    def test_large_finite_samples_with_finite_average(self):
+        self.assertEqual(moving_average([1e308, 1e308], 2), [1e308, 1e308])
+
+    def test_non_iterable_samples_rejected(self):
+        with self.assertRaises(ValueError):
+            moving_average(42, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
