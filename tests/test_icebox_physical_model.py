@@ -33,5 +33,21 @@ class IceBoxPhysicalModelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             predict_melting_time(IceBoxParameters(end_probe_edge_m=0.05))
 
+    def test_mass_must_match_cube_geometry(self):
+        with self.assertRaises(ValueError):
+            predict_melting_time(IceBoxParameters(ice_mass_kg=0.20))
+
+    def test_boolean_and_non_numeric_parameters_are_rejected(self):
+        for params in (
+            IceBoxParameters(ambient_temp_c=True),
+            IceBoxParameters(ice_mass_kg="0.1146"),
+        ):
+            with self.subTest(params=params), self.assertRaises(ValueError):
+                predict_melting_time(params)
+
+    def test_boolean_integration_step_count_is_rejected(self):
+        with self.assertRaises(ValueError):
+            predict_melting_time(self.params, steps=True)
+
 if __name__ == "__main__":
     unittest.main()
