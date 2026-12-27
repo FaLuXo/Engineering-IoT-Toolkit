@@ -27,9 +27,16 @@ def estimate_slab(length_m: float, width_m: float, thickness_m: float,
     if waste_fraction > 1:
         raise ValueError("Waste fraction must be between 0 and 1.")
 
-    net_volume = length_m * width_m * thickness_m
-    order_volume = net_volume * (1 + waste_fraction)
-    return SlabEstimate(net_volume, order_volume, order_volume * unit_price_per_m3)
+    net_volume = require_finite_number(
+        length_m * width_m * thickness_m, "net_volume_m3"
+    )
+    order_volume = require_finite_number(
+        net_volume * (1 + waste_fraction), "order_volume_m3"
+    )
+    material_cost = require_finite_number(
+        order_volume * unit_price_per_m3, "material_cost"
+    )
+    return SlabEstimate(net_volume, order_volume, material_cost)
 
 
 if __name__ == "__main__":
