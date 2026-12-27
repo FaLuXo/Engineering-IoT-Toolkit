@@ -49,6 +49,16 @@ def analyze_joist(span_m: float, floor_load_kn_per_m2: float, joist_spacing_m: f
         raise ValueError("Section width and depth must be supplied together.")
     if lb is not None and b is None:
         raise ValueError("Section width is required to calculate bearing stress.")
+    # When rectangular dimensions are supplied, prevent internally inconsistent
+    # geometry inputs from silently producing unrelated stress and deflection results.
+    if b is not None:
+        expected_i = b * h**3 / 12
+        if abs(I - expected_i) > max(abs(expected_i), 1e-30) * 1e-6:
+            raise ValueError("second_moment_m4 is inconsistent with the supplied rectangular section.")
+        if opt["section_modulus_m3"] is not None:
+            expected_w = b * h**2 / 6
+            if abs(opt["section_modulus_m3"] - expected_w) > max(abs(expected_w), 1e-30) * 1e-6:
+                raise ValueError("section_modulus_m3 is inconsistent with the supplied rectangular section.")
     q = p * spacing * 1000
     reaction = q * L / 2 + P / 2
     moment = q * L**2 / 8 + P * L / 4
