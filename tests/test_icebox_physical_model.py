@@ -15,6 +15,21 @@ class IceBoxPhysicalModelTests(unittest.TestCase):
         self.assertAlmostEqual(churchill_chu_cube_h(self.params, 0.05), 5.36, delta=0.08)
         self.assertAlmostEqual(ice_side_resistance_k_w(self.params, 0.05), 7.22, delta=0.08)
 
+    def test_cube_helpers_reject_boolean_and_non_numeric_edges(self):
+        for edge in (True, "0.05"):
+            with self.subTest(edge=edge), self.assertRaises(ValueError):
+                cube_area_m2(edge)
+            with self.subTest(edge=edge), self.assertRaises(ValueError):
+                churchill_chu_cube_h(self.params, edge)
+
+    def test_cube_area_rejects_overflowing_geometry(self):
+        with self.assertRaises(ValueError):
+            cube_area_m2(1e200)
+
+    def test_convection_rejects_unrepresentable_geometry(self):
+        with self.assertRaises(ValueError):
+            churchill_chu_cube_h(self.params, 1e200)
+
     def test_initial_heat_flow_matches_report(self):
         result = predict_melting_time(self.params)
         self.assertAlmostEqual(result.initial_total_resistance_k_w, 9.37, delta=0.10)
