@@ -9,6 +9,10 @@ from math import isfinite
 
 from engineering_iot._validation import require_finite_number
 
+# Allow small rounding differences between measured mass and ideal cube geometry.
+MASS_GEOMETRY_RELATIVE_TOLERANCE = 0.02
+
+
 @dataclass(frozen=True)
 class IceBoxParameters:
     ambient_temp_c: float = 20.0
@@ -57,10 +61,11 @@ class IceBoxParameters:
         if not isfinite(geometric_mass) or geometric_mass <= 0:
             raise ValueError("ice geometry produces an unrepresentable mass")
         relative_mass_error = abs(self.ice_mass_kg - geometric_mass) / geometric_mass
-        if relative_mass_error > 0.02:
+        if relative_mass_error > MASS_GEOMETRY_RELATIVE_TOLERANCE:
             raise ValueError(
                 "ice_mass_kg is inconsistent with initial_edge_m and "
-                "ice_density_kg_m3 (tolerance: 2%)."
+                "ice_density_kg_m3 "
+                f"(tolerance: {MASS_GEOMETRY_RELATIVE_TOLERANCE:.0%})."
             )
         if self.wall_resistance_k_w < 0 or self.wall_to_air_resistance_k_w < 0:
             raise ValueError("wall resistances must be non-negative")
