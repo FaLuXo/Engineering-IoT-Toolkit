@@ -81,6 +81,10 @@ The installable distribution contains the `engineering_iot` package. The `projec
 
 Structural calculations are simplified educational models. They do not establish code compliance or structural safety. The thermal model does not represent phase change or melting ice. Cost estimates omit labor, transport, taxes and many construction operations.
 
+## Citation
+
+If you use this toolkit in academic work, cite it using the metadata in [`CITATION.cff`](CITATION.cff).
+
 ## Contributing and license
 
 Bug reports, documentation improvements and focused contributions are welcome. Please read the [contribution guide](CONTRIBUTING.md) and add tests for new functionality. Distributed under the MIT License; see [LICENSE](LICENSE).
