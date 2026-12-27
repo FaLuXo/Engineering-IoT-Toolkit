@@ -1,53 +1,33 @@
 # Timber Mezzanine — Preliminary Joist Study
 
-This case study estimates the elastic response of one simply supported timber joist. It includes a reference example using the previously discussed joist geometry: **70 × 200 mm**, **3.05 m span** and **300 mm spacing**.
+Reference geometry: **70 × 200 mm**, **3.05 m span**, **300 mm spacing**, and a total area load of **300 kg/m²** converted using g = 9.81 m/s². Young's modulus is assumed to be 11 GPa for an illustrative elastic calculation.
 
-## Reference case inputs
-
-| Input | Value | Note |
-|---|---:|---|
-| Joist width | 70 mm | Rectangular section |
-| Joist depth | 200 mm | Assumed bending depth |
-| Clear span | 3.05 m | Simply supported idealization |
-| Joist spacing | 300 mm | Tributary width |
-| Area load | 300 kg/m² = 2.943 kN/m² | Converted with g = 9.81 m/s² |
-| Young's modulus | 11 GPa | Illustrative mean-modulus assumption; verify for the specified timber and conditions |
-
-For a rectangular section, I = b h³/12 and W = b h²/6. The example calculates these properties from the dimensions rather than hard-coding them.
-
-## Reference calculation results
-
-For the assumptions above and **without an additional point load**, the model gives approximately:
+## Reference elastic results
 
 - Line load: 882.9 N/m
 - Reaction at each support: 1.346 kN
 - Maximum bending moment: 1.027 kN·m
 - Elastic midspan deflection: 1.94 mm
 - Nominal bending stress: 2.20 MPa
+- Maximum rectangular-section shear stress: 0.144 MPa
+- Average support bearing stress for 70 mm bearing length: 0.275 MPa
 
-These are analytical elastic results for the stated idealized load case, not an approval that the joist is safe. The 300 kg/m² input is treated as a single area load; its composition (permanent, imposed, finishes, self-weight) has not been established here.
-
-## Model
+## Equations
 
 For span L, line load q and central point load P:
 
-- R_left = R_right = qL/2 + P/2
-- M_max = qL²/8 + PL/4
-- δ_mid = 5qL⁴/(384EI) + PL³/(48EI)
-- σ_max = M_max/W
+- R = qL/2 + P/2
+- Mmax = qL²/8 + PL/4
+- Vmax = R
+- δmid = 5qL⁴/(384EI) + PL³/(48EI)
+- σm = Mmax/W
+- τmax = 1.5V/(b h), rectangular section
+- σc,90,avg = R/(b × bearing length)
 
-The floor line load is q = p × s, where p is the area load (kN/m²) and s is joist spacing (m). The implementation converts kN/m to N/m.
+The optional long-term deflection helper applies δfin = δG(1+kdef) + δQ(1+ψ2 kdef). The engineer must supply appropriate code-derived factors and separate permanent/variable instantaneous deflections.
 
-## Run
+## Limits
 
-From the repository root:
+Shear and bearing are elastic stress estimates only. No timber strength comparison, material modification factors, load combinations, stability, connection, vibration or code serviceability checks are performed. The 300 kg/m² load has not been separated into permanent and variable components. Support beams, columns, foundations and complete structure are outside scope. Do not use this tool as a safety approval or construction design; qualified engineering review and applicable local codes are required.
 
-```bash
-python projects/wood_mezzanine/mezzanine_joist.py
-```
-
-## Important limitations
-
-This is a simplified educational pre-dimensioning model for an isolated joist with ideal simple supports, a full-span uniformly distributed load and an optional point load exactly at midspan. It assumes linear-elastic Euler–Bernoulli behavior, small deflections and constant section properties.
-
-It does **not** verify timber strength design values, load-duration or service classes, moisture, creep, lateral-torsional stability, shear, bearing, connections, vibration, fire, load combinations, robustness, support beams, columns, foundations or compliance with Eurocodes/local Ecuadorian requirements. Self-weight must be included in a properly defined load model and must not be double-counted. A qualified structural engineer must verify the complete structure and applicable code before use.
+Run with `python projects/wood_mezzanine/mezzanine_joist.py`.

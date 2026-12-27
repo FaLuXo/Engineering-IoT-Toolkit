@@ -1,8 +1,6 @@
 """Educational preliminary model for one simply supported timber joist."""
-
 from dataclasses import dataclass
-from math import isfinite
-
+from engineering_iot._validation import require_finite_number
 
 @dataclass(frozen=True)
 class JoistResult:
@@ -12,99 +10,82 @@ class JoistResult:
     max_moment_nm: float
     midspan_deflection_m: float
     max_bending_stress_pa: float | None
-
+    max_shear_force_n: float
+    max_rectangular_shear_stress_pa: float | None
+    support_bearing_stress_pa: float | None
 
 def rectangular_section_properties(width_m: float, depth_m: float) -> tuple[float, float]:
-    """Return second moment I and elastic section modulus W for a rectangle.
-
-    The depth is measured in the direction of bending.
-    """
-    if not all(isfinite(value) for value in (width_m, depth_m)):
-        raise ValueError("Section dimensions must be finite.")
+    """Return second moment I and elastic section modulus W for a rectangle."""
+    width_m = require_finite_number(width_m, "width_m")
+    depth_m = require_finite_number(depth_m, "depth_m")
     if width_m <= 0 or depth_m <= 0:
         raise ValueError("Section dimensions must be positive.")
-    second_moment = width_m * depth_m**3 / 12
-    section_modulus = width_m * depth_m**2 / 6
-    return second_moment, section_modulus
+    return width_m * depth_m**3 / 12, width_m * depth_m**2 / 6
 
-
-def analyze_joist(
-    span_m: float,
-    floor_load_kn_per_m2: float,
-    joist_spacing_m: float,
-    young_modulus_pa: float,
-    second_moment_m4: float,
-    point_load_n: float = 0.0,
-    section_modulus_m3: float | None = None,
-) -> JoistResult:
-    """Analyze a simply supported joist with UDL and a central point load.
-
-    The floor area load is converted to a line load using joist spacing.
-    The point load is assumed to act at midspan. No code resistance check
-    or safety factor is applied.
-    """
-    values = (
-        span_m, floor_load_kn_per_m2, joist_spacing_m,
-        young_modulus_pa, second_moment_m4, point_load_n,
-    )
-    if not all(isfinite(value) for value in values):
-        raise ValueError("All numeric inputs must be finite.")
-    if any(value < 0 for value in values):
+def analyze_joist(span_m: float, floor_load_kn_per_m2: float, joist_spacing_m: float,
+                  young_modulus_pa: float, second_moment_m4: float,
+                  point_load_n: float = 0.0, section_modulus_m3: float | None = None,
+                  section_width_m: float | None = None, section_depth_m: float | None = None,
+                  bearing_length_m: float | None = None) -> JoistResult:
+    """Analyze UDL and a central point load; report elastic stresses only."""
+    names = ("span_m", "floor_load_kn_per_m2", "joist_spacing_m", "young_modulus_pa",
+             "second_moment_m4", "point_load_n")
+    values = (span_m, floor_load_kn_per_m2, joist_spacing_m, young_modulus_pa,
+              second_moment_m4, point_load_n)
+    vals = dict(zip(names, (require_finite_number(v, n) for v, n in zip(values, names))))
+    if any(v < 0 for v in vals.values()):
         raise ValueError("Loads and dimensions must be non-negative.")
-    if span_m <= 0 or joist_spacing_m <= 0:
-        raise ValueError("Span and joist spacing must be positive.")
-    if young_modulus_pa <= 0 or second_moment_m4 <= 0:
-        raise ValueError("Young's modulus and second moment must be positive.")
-    if section_modulus_m3 is not None:
-        if not isfinite(section_modulus_m3) or section_modulus_m3 <= 0:
-            raise ValueError("Section modulus must be finite and positive.")
+    L, p, spacing, E, I, P = (vals[n] for n in names)
+    if L <= 0 or spacing <= 0 or E <= 0 or I <= 0:
+        raise ValueError("Span, spacing, modulus and inertia must be positive.")
+    optional_names = ("section_modulus_m3", "section_width_m", "section_depth_m", "bearing_length_m")
+    optional_values = (section_modulus_m3, section_width_m, section_depth_m, bearing_length_m)
+    opt = {n: (None if v is None else require_finite_number(v, n))
+           for n, v in zip(optional_names, optional_values)}
+    if any(v is not None and v <= 0 for v in opt.values()):
+        raise ValueError("Optional section and bearing dimensions must be positive.")
+    b, h, lb = opt["section_width_m"], opt["section_depth_m"], opt["bearing_length_m"]
+    if (b is None) != (h is None):
+        raise ValueError("Section width and depth must be supplied together.")
+    if lb is not None and b is None:
+        raise ValueError("Section width is required to calculate bearing stress.")
+    q = p * spacing * 1000
+    reaction = q * L / 2 + P / 2
+    moment = q * L**2 / 8 + P * L / 4
+    deflection = 5*q*L**4/(384*E*I) + P*L**3/(48*E*I)
+    bending = moment / opt["section_modulus_m3"] if opt["section_modulus_m3"] else None
+    shear = 1.5 * reaction / (b*h) if b is not None else None
+    bearing = reaction / (b*lb) if lb is not None else None
+    return JoistResult(q, reaction, reaction, moment, deflection, bending, reaction, shear, bearing)
 
-    line_load = floor_load_kn_per_m2 * joist_spacing_m * 1_000
-    reaction = line_load * span_m / 2 + point_load_n / 2
-    max_moment = line_load * span_m**2 / 8 + point_load_n * span_m / 4
-    deflection = (
-        5 * line_load * span_m**4 / (384 * young_modulus_pa * second_moment_m4)
-        + point_load_n * span_m**3 / (48 * young_modulus_pa * second_moment_m4)
-    )
-    stress = max_moment / section_modulus_m3 if section_modulus_m3 else None
+def long_term_deflection(permanent_instantaneous_m: float, variable_instantaneous_m: float,
+                         k_def: float, psi_2: float) -> float:
+    """Estimate final deflection: dG(1+kdef)+dQ(1+psi2*kdef).
 
-    return JoistResult(
-        line_load_n_per_m=line_load,
-        left_reaction_n=reaction,
-        right_reaction_n=reaction,
-        max_moment_nm=max_moment,
-        midspan_deflection_m=deflection,
-        max_bending_stress_pa=stress,
-    )
-
+    Creep and quasi-permanent factors must be selected by the engineer from
+    the applicable code and service conditions; this helper selects none.
+    """
+    names = ("permanent_instantaneous_m", "variable_instantaneous_m", "k_def", "psi_2")
+    vals = {n: require_finite_number(v, n) for n, v in zip(
+        names, (permanent_instantaneous_m, variable_instantaneous_m, k_def, psi_2))}
+    if vals["permanent_instantaneous_m"] < 0 or vals["variable_instantaneous_m"] < 0:
+        raise ValueError("Deflection components must be non-negative.")
+    if vals["k_def"] < 0 or not 0 <= vals["psi_2"] <= 1:
+        raise ValueError("k_def must be non-negative and psi_2 must be between 0 and 1.")
+    return (vals["permanent_instantaneous_m"]*(1+vals["k_def"])
+            + vals["variable_instantaneous_m"]*(1+vals["psi_2"]*vals["k_def"]))
 
 if __name__ == "__main__":
-    # Study case based on previously discussed joist geometry.
-    # 300 kg/m² is converted to kN/m² using g = 9.81 m/s².
-    # E = 11 GPa is an illustrative mean-modulus assumption for C24;
-    # verify the grade, moisture/service class and design value for the project.
-    span = 3.05
-    width = 0.070
-    depth = 0.200
-    floor_load = 300 * 9.81 / 1_000
-    spacing = 0.300
-    young_modulus = 11e9
-    second_moment, section_modulus = rectangular_section_properties(width, depth)
-
-    result = analyze_joist(
-        span_m=span,
-        floor_load_kn_per_m2=floor_load,
-        joist_spacing_m=spacing,
-        young_modulus_pa=young_modulus,
-        second_moment_m4=second_moment,
-        section_modulus_m3=section_modulus,
-    )
-    print("C24 study geometry — preliminary elastic calculation only")
-    print(f"Span: {span:.2f} m | Section: {width*1e3:.0f} x {depth*1e3:.0f} mm")
-    print(f"Area load: {floor_load:.3f} kN/m² | Joist spacing: {spacing:.3f} m")
+    b, h, L, spacing = 0.070, 0.200, 3.05, 0.300
+    I, W = rectangular_section_properties(b, h)
+    result = analyze_joist(L, 300*9.81/1000, spacing, 11e9, I,
+                           section_modulus_m3=W, section_width_m=b,
+                           section_depth_m=h, bearing_length_m=0.070)
     print(f"Line load: {result.line_load_n_per_m:.1f} N/m")
-    print(f"Support reactions: {result.left_reaction_n:.1f} N each")
-    print(f"Maximum moment: {result.max_moment_nm:.1f} N.m")
-    print(f"Elastic midspan deflection: {result.midspan_deflection_m*1e3:.2f} mm")
-    print(f"Nominal bending stress: {result.max_bending_stress_pa/1e6:.2f} MPa")
-    print("No resistance, stability, vibration or code-compliance check is performed.")
+    print(f"Reaction: {result.left_reaction_n:.1f} N")
+    print(f"Moment: {result.max_moment_nm:.3f} N.m")
+    print(f"Elastic deflection: {result.midspan_deflection_m*1000:.3f} mm")
+    print(f"Nominal bending stress: {result.max_bending_stress_pa/1e6:.3f} MPa")
+    print(f"Elastic rectangular shear estimate: {result.max_rectangular_shear_stress_pa/1e6:.3f} MPa")
+    print(f"Average bearing stress: {result.support_bearing_stress_pa/1e6:.3f} MPa")
+    print("No code resistance or structural safety verification is performed.")
