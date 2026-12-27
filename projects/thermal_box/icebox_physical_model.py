@@ -133,3 +133,83 @@ def predict_melting_time(params: IceBoxParameters, steps: int = 20000) -> IceBox
     total = warming_time + melt_time + params.confirmation_time_s
     return IceBoxPrediction(h0, r_i0, r_tot0, q0, warming_time, melt_time,
                             params.confirmation_time_s, total)
+
+
+@dataclass(frozen=True)
+class IceBoxTimePoint:
+    """One point in the predicted physical melt trajectory."""
+    elapsed_s: float
+    ice_temperature_c: float
+    melted_fraction: float
+    remaining_ice_mass_kg: float
+    cube_edge_m: float
+    heat_flow_w: float
+    phase: str
+
+
+def simulate_melting(
+    params: IceBoxParameters,
+    sample_interval_s: float = 300.0,
+    integration_step_s: float = 2.0,
+) -> tuple[IceBoxTimePoint, ...]:
+    """Return a sampled warm-up and melting trajectory.
+
+    Sensible heating uses a lumped ice energy balance and the initial
+    resistance. During melting, the shrinking-cube resistance is recalculated
+    at each integration step. The ambient-to-ice driving difference is held
+    at ambient_temp_c during phase B, matching the report's simplified
+    melting-time expression.
+    """
+    params.validate()
+    if not isfinite(sample_interval_s) or sample_interval_s <= 0:
+        raise ValueError("sample_interval_s must be finite and positive")
+    if not isfinite(integration_step_s) or integration_step_s <= 0:
+        raise ValueError("integration_step_s must be finite and positive")
+
+    a0 = params.initial_edge_m
+    end_fraction = (params.end_probe_edge_m / a0) ** 3
+    r_initial = (params.wall_correction * params.wall_resistance_k_w +
+                 params.ice_side_correction * ice_side_resistance_k_w(params, a0))
+    t_ice = params.initial_ice_temp_c
+    melted = 0.0
+    elapsed = 0.0
+    next_sample = 0.0
+    points = []
+
+    def point(phase):
+        remaining = max(0.0, 1.0 - melted)
+        edge = a0 * remaining ** (1.0 / 3.0) if remaining > 0 else 0.0
+        resistance = (params.wall_correction * params.wall_resistance_k_w +
+                      params.ice_side_correction *
+                      ice_side_resistance_k_w(params, max(edge, params.end_probe_edge_m)))
+        flux = max((params.ambient_temp_c - t_ice) / resistance, 0.0) if phase == "warming" else params.ambient_temp_c / resistance
+        return IceBoxTimePoint(elapsed, t_ice, melted,
+                               params.ice_mass_kg * remaining, edge, flux, phase)
+
+    points.append(point("warming" if t_ice < 0 else "melting"))
+    while t_ice < 0:
+        resistance = r_initial
+        flux = max((params.ambient_temp_c - t_ice) / resistance, 0.0)
+        energy = flux * integration_step_s
+        t_ice = min(0.0, t_ice + energy /
+                    (params.ice_mass_kg * params.ice_specific_heat_j_kgk))
+        elapsed += integration_step_s
+        if elapsed >= next_sample + sample_interval_s or t_ice == 0.0:
+            points.append(point("warming" if t_ice < 0 else "melting"))
+            next_sample = elapsed
+
+    while melted < 1.0 - end_fraction:
+        remaining = 1.0 - melted
+        edge = a0 * remaining ** (1.0 / 3.0)
+        resistance = (params.wall_correction * params.wall_resistance_k_w +
+                      params.ice_side_correction * ice_side_resistance_k_w(params, edge))
+        flux = params.ambient_temp_c / resistance
+        dm_fraction = flux * integration_step_s / (
+            params.ice_mass_kg * params.latent_heat_j_kg)
+        melted = min(1.0 - end_fraction, melted + dm_fraction)
+        elapsed += integration_step_s
+        if elapsed >= next_sample + sample_interval_s or melted >= 1.0 - end_fraction:
+            points.append(point("melting"))
+            next_sample = elapsed
+
+    return tuple(points)
