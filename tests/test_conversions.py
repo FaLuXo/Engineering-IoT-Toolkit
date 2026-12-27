@@ -38,6 +38,13 @@ class TestEngineeringConversions(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 convert_power(value, "w", "kw")
 
+    def test_unrepresentable_conversion_result(self):
+        with self.assertRaises(ValueError):
+            convert_length(1e308, "m", "mm")
+
+    def test_large_but_representable_conversion(self):
+        self.assertAlmostEqual(convert_length(1e308, "mm", "m"), 1e305)
+
 
 if __name__ == "__main__":
     unittest.main()
