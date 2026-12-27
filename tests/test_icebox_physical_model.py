@@ -1,0 +1,37 @@
+import unittest
+from projects.thermal_box.icebox_physical_model import (
+    IceBoxParameters, churchill_chu_cube_h, cube_area_m2,
+    ice_side_resistance_k_w, predict_melting_time,
+)
+
+class IceBoxPhysicalModelTests(unittest.TestCase):
+    def setUp(self):
+        self.params = IceBoxParameters()
+
+    def test_cube_area(self):
+        self.assertAlmostEqual(cube_area_m2(0.05), 0.015)
+
+    def test_report_initial_convection_and_resistance(self):
+        self.assertAlmostEqual(churchill_chu_cube_h(self.params, 0.05), 5.36, delta=0.08)
+        self.assertAlmostEqual(ice_side_resistance_k_w(self.params, 0.05), 7.22, delta=0.08)
+
+    def test_initial_heat_flow_matches_report(self):
+        result = predict_melting_time(self.params)
+        self.assertAlmostEqual(result.initial_total_resistance_k_w, 9.37, delta=0.10)
+        self.assertAlmostEqual(result.initial_heat_flow_w, 2.13, delta=0.03)
+
+    def test_base_case_duration_is_near_report_prediction(self):
+        result = predict_melting_time(self.params)
+        self.assertAlmostEqual(result.total_time_s / 3600.0, 10.0, delta=0.15)
+
+    def test_warmer_room_shortens_melting_time(self):
+        cold = predict_melting_time(IceBoxParameters(ambient_temp_c=18.0))
+        warm = predict_melting_time(IceBoxParameters(ambient_temp_c=24.0))
+        self.assertGreater(cold.total_time_s, warm.total_time_s)
+
+    def test_invalid_geometry_rejected(self):
+        with self.assertRaises(ValueError):
+            predict_melting_time(IceBoxParameters(end_probe_edge_m=0.05))
+
+if __name__ == "__main__":
+    unittest.main()
