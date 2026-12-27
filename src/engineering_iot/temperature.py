@@ -11,7 +11,11 @@ def celsius_to_fahrenheit(celsius: float) -> float:
     celsius = require_finite_number(celsius, "celsius")
     if celsius < ABSOLUTE_ZERO_C:
         raise ValueError("Temperature cannot be below absolute zero.")
-    return (celsius * 9 / 5) + 32
+    try:
+        result = (celsius * 9 / 5) + 32
+    except OverflowError as exc:
+        raise ValueError("Temperature conversion result is not representable.") from exc
+    return require_finite_number(result, "fahrenheit")
 
 
 def fahrenheit_to_celsius(fahrenheit: float) -> float:
@@ -19,7 +23,11 @@ def fahrenheit_to_celsius(fahrenheit: float) -> float:
     fahrenheit = require_finite_number(fahrenheit, "fahrenheit")
     if fahrenheit < ABSOLUTE_ZERO_F:
         raise ValueError("Temperature cannot be below absolute zero.")
-    return (fahrenheit - 32) * 5 / 9
+    try:
+        result = (fahrenheit - 32) * 5 / 9
+    except OverflowError as exc:
+        raise ValueError("Temperature conversion result is not representable.") from exc
+    return require_finite_number(result, "celsius")
 
 
 def celsius_to_kelvin(celsius: float) -> float:
@@ -27,7 +35,7 @@ def celsius_to_kelvin(celsius: float) -> float:
     celsius = require_finite_number(celsius, "celsius")
     if celsius < ABSOLUTE_ZERO_C:
         raise ValueError("Temperature cannot be below absolute zero.")
-    return celsius + 273.15
+    return require_finite_number(celsius + 273.15, "kelvin")
 
 
 def kelvin_to_celsius(kelvin: float) -> float:
@@ -35,4 +43,4 @@ def kelvin_to_celsius(kelvin: float) -> float:
     kelvin = require_finite_number(kelvin, "kelvin")
     if kelvin < 0:
         raise ValueError("Kelvin cannot be negative.")
-    return kelvin - 273.15
+    return require_finite_number(kelvin - 273.15, "celsius")
