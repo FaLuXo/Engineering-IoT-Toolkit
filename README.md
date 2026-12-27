@@ -25,13 +25,14 @@ The project is designed for engineering students, makers and developers who need
 
 ## Engineering case studies
 
-The `projects/` directory contains three standalone, documented engineering studies:
+The `projects/` directory contains four documented engineering studies:
 
-1. [Structural beam calculator](projects/structural_beam/README.md) — support reactions, maximum bending moment and elastic deflection for a simply supported beam under a full-span uniformly distributed load.
+1. [Structural beam calculator](projects/structural_beam/README.md) — reactions, bending moment and elastic deflection for a simply supported beam under full-span UDL.
 2. [Thermal box model](projects/thermal_box/README.md) — a first-order transient thermal model related to insulated-box experiments.
 3. [Concrete slab estimator](projects/construction_estimator/README.md) — concrete volume, waste allowance and material-cost estimation.
+4. [Timber mezzanine joist study](projects/wood_mezzanine/README.md) — preliminary response of one simply supported joist under floor load and a central point load.
 
-These case studies are educational pre-design tools. Their assumptions and limitations are documented; they are not certified design software and must not replace applicable codes or engineering review.
+These are educational tools with documented assumptions. They are not certified design software and must not replace applicable codes or qualified engineering review.
 
 ## Installation
 
@@ -48,8 +49,6 @@ Python 3.10 or newer is required.
 ## Usage examples
 
 ### Calibrate a sensor reading
-
-Map a raw reading from a 0–1023 range to a 0–100 engineering range:
 
 ```python
 from engineering_iot.sensors import linear_calibration
@@ -87,10 +86,7 @@ print(celsius_to_kelvin(25))      # 298.15
 
 ```python
 from engineering_iot.conversions import (
-    convert_pressure,
-    convert_power,
-    convert_length,
-    convert_mass,
+    convert_pressure, convert_power, convert_length, convert_mass,
 )
 
 print(convert_pressure(1, "bar", "pa"))    # 100000.0
@@ -99,17 +95,13 @@ print(convert_length(1, "inch", "mm"))      # 25.4
 print(convert_mass(1, "kg", "g"))           # 1000.0
 ```
 
-Unit names are case-insensitive. The source and destination units must belong to the same conversion category.
-
 ## Running tests
-
-Run the unit test suite from the repository root:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs this command automatically on pushes to `main` and on pull requests targeting `main`.
+GitHub Actions runs the unit tests automatically on pushes to `main` and pull requests targeting `main`.
 
 ## Project structure
 
@@ -120,13 +112,10 @@ Engineering-IoT-Toolkit/
 │   ├── structural_beam/
 │   ├── thermal_box/
 │   ├── construction_estimator/
+│   ├── wood_mezzanine/
 │   └── README.md
 ├── src/engineering_iot/
 ├── tests/
-│   ├── test_sensors.py
-│   ├── test_temperature.py
-│   ├── test_conversions.py
-│   └── test_engineering_projects.py
 ├── LICENSE
 ├── README.md
 └── pyproject.toml
