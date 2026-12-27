@@ -24,6 +24,14 @@ class TestThermalComparisonMetrics(unittest.TestCase):
         with self.assertRaises(ValueError):
             comparison_metrics([1, nan], [1, 2])
 
+    def test_unrepresentable_metric_rejected(self):
+        with self.assertRaises(ValueError):
+            comparison_metrics([1e308, -1e308], [0, 0])
+
+    def test_non_iterable_series_rejected(self):
+        with self.assertRaises(ValueError):
+            comparison_metrics(1, [1])
+
 
 if __name__ == "__main__":
     unittest.main()
