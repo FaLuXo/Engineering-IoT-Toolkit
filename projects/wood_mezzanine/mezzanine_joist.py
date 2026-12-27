@@ -14,6 +14,20 @@ class JoistResult:
     max_bending_stress_pa: float | None
 
 
+def rectangular_section_properties(width_m: float, depth_m: float) -> tuple[float, float]:
+    """Return second moment I and elastic section modulus W for a rectangle.
+
+    The depth is measured in the direction of bending.
+    """
+    if not all(isfinite(value) for value in (width_m, depth_m)):
+        raise ValueError("Section dimensions must be finite.")
+    if width_m <= 0 or depth_m <= 0:
+        raise ValueError("Section dimensions must be positive.")
+    second_moment = width_m * depth_m**3 / 12
+    section_modulus = width_m * depth_m**2 / 6
+    return second_moment, section_modulus
+
+
 def analyze_joist(
     span_m: float,
     floor_load_kn_per_m2: float,
@@ -65,19 +79,32 @@ def analyze_joist(
 
 
 if __name__ == "__main__":
-    # Illustrative values only; replace with project-specific verified data.
+    # Study case based on previously discussed joist geometry.
+    # 300 kg/m² is converted to kN/m² using g = 9.81 m/s².
+    # E = 11 GPa is an illustrative mean-modulus assumption for C24;
+    # verify the grade, moisture/service class and design value for the project.
+    span = 3.05
+    width = 0.070
+    depth = 0.200
+    floor_load = 300 * 9.81 / 1_000
+    spacing = 0.300
+    young_modulus = 11e9
+    second_moment, section_modulus = rectangular_section_properties(width, depth)
+
     result = analyze_joist(
-        span_m=3.05,
-        floor_load_kn_per_m2=3.0,
-        joist_spacing_m=0.30,
-        young_modulus_pa=11e9,
-        second_moment_m4=70e-3 * 200e-3**3 / 12,
-        point_load_n=1_000,
-        section_modulus_m3=70e-3 * 200e-3**2 / 6,
+        span_m=span,
+        floor_load_kn_per_m2=floor_load,
+        joist_spacing_m=spacing,
+        young_modulus_pa=young_modulus,
+        second_moment_m4=second_moment,
+        section_modulus_m3=section_modulus,
     )
-    print("Illustrative timber joist — not a code design")
+    print("C24 study geometry — preliminary elastic calculation only")
+    print(f"Span: {span:.2f} m | Section: {width*1e3:.0f} x {depth*1e3:.0f} mm")
+    print(f"Area load: {floor_load:.3f} kN/m² | Joist spacing: {spacing:.3f} m")
     print(f"Line load: {result.line_load_n_per_m:.1f} N/m")
     print(f"Support reactions: {result.left_reaction_n:.1f} N each")
     print(f"Maximum moment: {result.max_moment_nm:.1f} N.m")
-    print(f"Midspan deflection: {result.midspan_deflection_m * 1e3:.2f} mm")
-    print(f"Nominal bending stress: {result.max_bending_stress_pa / 1e6:.2f} MPa")
+    print(f"Elastic midspan deflection: {result.midspan_deflection_m*1e3:.2f} mm")
+    print(f"Nominal bending stress: {result.max_bending_stress_pa/1e6:.2f} MPa")
+    print("No resistance, stability, vibration or code-compliance check is performed.")
