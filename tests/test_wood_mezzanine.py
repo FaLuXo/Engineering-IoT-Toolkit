@@ -2,7 +2,7 @@ import unittest
 
 from projects.wood_mezzanine.mezzanine_joist import (
     analyze_joist, long_term_deflection, rectangular_section_properties,
-    screen_joist_demands,
+    screen_joist_demands, JoistResult,
 )
 
 
@@ -113,6 +113,17 @@ class TestMezzanineJoist(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             screen_joist_demands(result, 0, 200e3, 300e3, 0.003)
+
+    def test_screening_rejects_non_finite_or_negative_demands(self):
+        invalid_results = (
+            JoistResult(1, 1, 1, 1, float("nan"), 1, 1, 1, 1),
+            JoistResult(1, 1, 1, 1, -0.001, 1, 1, 1, 1),
+            JoistResult(1, 1, 1, 1, 0.001, float("inf"), 1, 1, 1),
+            JoistResult(1, 1, 1, 1, 0.001, 1, 1, -1, 1),
+        )
+        for result in invalid_results:
+            with self.subTest(result=result), self.assertRaises(ValueError):
+                screen_joist_demands(result, 5e6, 200e3, 300e3, 0.003)
 
     def test_long_term_deflection(self):
         self.assertAlmostEqual(long_term_deflection(0.002, 0.001, 0.6, 0.3), 0.00438)
