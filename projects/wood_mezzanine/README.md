@@ -26,6 +26,12 @@ For span L, line load q and central point load P:
 
 The optional long-term deflection helper applies δfin = δG(1+kdef) + δQ(1+ψ2 kdef). The engineer must supply appropriate code-derived factors and separate permanent/variable instantaneous deflections.
 
+## Optional demand/capacity screening
+
+The `screen_joist_demands()` helper compares the calculated elastic bending, rectangular shear and average bearing stresses, plus midspan deflection, against four explicit positive limits supplied by the caller. It returns each demand/limit ratio and a combined boolean indicating whether all supplied limits are met.
+
+The helper does **not** select design strengths or deflection limits. Those values must be established independently from the applicable design standard and the actual timber grade, service class, load duration, load combinations, bearing conditions and project requirements. A ratio below 1.0 only means that the calculated demand is below the particular user-supplied limit; it is not evidence of code compliance or structural safety.
+
 ## Limits
 
 Shear and bearing are elastic stress estimates only. No timber strength comparison, material modification factors, load combinations, stability, connection, vibration or code serviceability checks are performed. The 300 kg/m² load has not been separated into permanent and variable components. Support beams, columns, foundations and complete structure are outside scope. Do not use this tool as a safety approval or construction design; qualified engineering review and applicable local codes are required.
