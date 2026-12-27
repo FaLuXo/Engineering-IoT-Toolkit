@@ -42,7 +42,12 @@ def analyze_udl(span_m: float, load_n_per_m: float, young_modulus_pa: float,
         5 * load_n_per_m * span_m**4
         / (384 * young_modulus_pa * second_moment_m4)
     )
-    return BeamResult(reaction, reaction, moment, deflection)
+    return BeamResult(
+        require_finite_number(reaction, "support reaction"),
+        require_finite_number(reaction, "support reaction"),
+        require_finite_number(moment, "maximum moment"),
+        require_finite_number(deflection, "maximum deflection"),
+    )
 
 
 if __name__ == "__main__":
