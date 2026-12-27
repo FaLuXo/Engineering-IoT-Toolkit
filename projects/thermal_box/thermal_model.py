@@ -17,7 +17,8 @@ def internal_temperature_c(time_s: float, initial_temp_c: float, ambient_temp_c:
     if effective_capacity_j_k <= 0:
         raise ValueError("Effective thermal capacity must be positive.")
     exponent = -(overall_u_w_m2k * area_m2 * time_s) / effective_capacity_j_k
-    return ambient_temp_c + (initial_temp_c - ambient_temp_c) * exp(exponent)
+    result = ambient_temp_c + (initial_temp_c - ambient_temp_c) * exp(exponent)
+    return require_finite_number(result, "modeled temperature")
 
 if __name__ == "__main__":
     print(f"Modeled internal temperature after 2 hours: {internal_temperature_c(7200, 5, 20, 1.2, 0.25, 8000):.2f} °C")
