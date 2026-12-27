@@ -59,3 +59,17 @@ The report's section 8 comparison is not an independent raw logger dataset: it s
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+
+## Generate trajectory plots and report comparison
+
+Install the optional plotting dependency and run the visualization script from the repository root:
+
+```bash
+python -m pip install matplotlib
+python projects/thermal_box/visualize_icebox.py
+```
+
+The script writes a trajectory CSV, a report-comparison CSV, and a four-panel PNG (ice temperature, melted fraction, heat flow, and remaining-time comparison) under `artifacts/icebox/`. The comparison simulation uses the report's section 8 conditions (23.8 °C mean room temperature and −0.2 °C initial ice temperature), rather than the nominal 20 °C / −18 °C base case. The model's remaining-time values are calculated from its simulated time to the 7 mm probe threshold.
+
+The comparison metrics are descriptive only. Section 8 says the team's own bench was unplugged on test day, and the report-level values were reconstructed using model results and other groups' tests. They must not be presented as an independent validation dataset. The PNG/CSV outputs are generated locally and are not committed automatically.
