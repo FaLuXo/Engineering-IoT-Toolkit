@@ -31,3 +31,10 @@ The optional long-term deflection helper applies δfin = δG(1+kdef) + δQ(1+ψ2
 Shear and bearing are elastic stress estimates only. No timber strength comparison, material modification factors, load combinations, stability, connection, vibration or code serviceability checks are performed. The 300 kg/m² load has not been separated into permanent and variable components. Support beams, columns, foundations and complete structure are outside scope. Do not use this tool as a safety approval or construction design; qualified engineering review and applicable local codes are required.
 
 Run with `python projects/wood_mezzanine/mezzanine_joist.py`.
+
+
+## Additional input consistency check
+
+When rectangular width and depth are supplied for shear or bearing stress, the calculator now verifies that the supplied second moment of area matches I = b h³/12. If a section modulus is also supplied, it verifies W = b h²/6. This prevents a common silent error where deflection, bending stress and shear/bearing stress are calculated from incompatible section properties.
+
+This remains an elastic analysis only. A future code-based verification must explicitly require the applicable timber grade strengths, service class, load-duration class, modification factors, partial factors, and local design standard before reporting utilization or pass/fail. No such values are inferred here.
