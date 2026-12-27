@@ -8,13 +8,14 @@ from projects.wood_mezzanine.mezzanine_joist import (
 class TestMezzanineJoist(unittest.TestCase):
     def test_udl_and_center_point_load(self):
         result = analyze_joist(
-            4.0, 2.0, 0.5, 200e9, 1e-5, 1_000, 2e-4,
+            4.0, 2.0, 0.5, 200e9, 0.1 * 0.2**3 / 12, 1_000,
+            0.1 * 0.2**2 / 6,
             section_width_m=0.1, section_depth_m=0.2, bearing_length_m=0.05,
         )
         self.assertAlmostEqual(result.line_load_n_per_m, 1_000)
         self.assertAlmostEqual(result.left_reaction_n, 2_500)
         self.assertAlmostEqual(result.max_moment_nm, 3_000)
-        self.assertAlmostEqual(result.max_bending_stress_pa, 15e6)
+        self.assertAlmostEqual(result.max_bending_stress_pa, 4.5e6)
         self.assertAlmostEqual(result.max_shear_force_n, 2_500)
         self.assertAlmostEqual(result.max_rectangular_shear_stress_pa, 187_500)
         self.assertAlmostEqual(result.support_bearing_stress_pa, 500_000)
