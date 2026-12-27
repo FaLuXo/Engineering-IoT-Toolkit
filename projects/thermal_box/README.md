@@ -43,9 +43,9 @@ The last point corresponds to the report's 7 mm probe-exposure threshold, not co
 ## Assumptions and limitations
 
 - Quasi-steady resistance network; no spatial temperature field or CFD.
-- Ice treated as a lumped body; cube remains geometrically similar as it shrinks.
+- Ice treated as a lumped body; cube remains geometrically similar as it shrinks. The supplied mass must agree with density × cube volume within a 2% relative tolerance.
 - Constant air properties and a fixed Churchill–Chu convection temperature difference.
-- The warm-up phase uses the report's mean driving-temperature approximation.
+- The predictor's warm-up phase uses the report's mean driving-temperature approximation; the time-resolved trajectory integrates the lumped heat balance directly. A regression test compares their total durations across four thermal conditions and enforces a 2% agreement envelope.
 - During melting, the driving temperature is approximated by ambient temperature, as in the report's remaining-time equation.
 - Fixed wall resistance, fixed wall-to-air resistance, and linearised radiation coefficient.
 - Correction factors are explicit user parameters; defaults are 1.0. No calibration is inferred from the report benchmark.
