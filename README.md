@@ -6,37 +6,21 @@ The project is designed for engineering students, makers and developers who need
 
 ## Features
 
-### Sensor calibration and signal processing
-- Linear mapping of raw sensor readings to engineering units.
-- Moving-average filtering for measurement series.
-- Input validation for calibration ranges and filter windows.
-
-### Temperature conversions
-- Celsius and Fahrenheit conversions.
-- Celsius and Kelvin conversions.
-- Validation against temperatures below absolute zero.
-
-### Engineering unit conversions
-- Pressure: Pa, kPa, bar and psi.
-- Power: W, kW and hp.
-- Length: mm, cm, m and inch.
-- Mass: g, kg and lb.
-- Unit names are case-insensitive and surrounding whitespace is ignored.\n- Non-finite numeric inputs and unsupported units raise a `ValueError`.\n- Temperature conversions reject values below absolute zero in every supported scale.
+- **Sensor calibration and signal processing:** linear calibration and trailing moving-average filtering.
+- **Temperature conversions:** Celsius, Fahrenheit and Kelvin, with absolute-zero validation.
+- **Engineering unit conversions:** pressure, power, length and mass.
+- **Engineering case studies:** beam response, insulated-box thermal response, concrete quantity estimation and timber joist pre-dimensioning.
 
 ## Engineering case studies
 
-The `projects/` directory contains four documented engineering studies:
-
-1. [Structural beam calculator](projects/structural_beam/README.md) — reactions, bending moment and elastic deflection for a simply supported beam under full-span UDL.
-2. [Thermal box model](projects/thermal_box/README.md) — a first-order transient thermal model related to insulated-box experiments.
+1. [Structural beam calculator](projects/structural_beam/README.md) — simply supported beam under full-span uniformly distributed load.
+2. [Thermal box model](projects/thermal_box/README.md) — first-order lumped thermal response and experimental comparison metrics.
 3. [Concrete slab estimator](projects/construction_estimator/README.md) — concrete volume, waste allowance and material-cost estimation.
-4. [Timber mezzanine joist study](projects/wood_mezzanine/README.md) — preliminary response of one simply supported joist under floor load and a central point load.
+4. [Timber mezzanine joist study](projects/wood_mezzanine/README.md) — preliminary elastic bending, shear and optional bearing-stress estimates.
 
 These are educational tools with documented assumptions. They are not certified design software and must not replace applicable codes or qualified engineering review.
 
 ## Installation
-
-Clone the repository and install it in editable mode:
 
 ```bash
 git clone https://github.com/FaLuXo/Engineering-IoT-Toolkit.git
@@ -46,62 +30,31 @@ python -m pip install -e .
 
 Python 3.10 or newer is required.
 
-## Usage examples
-
-### Calibrate a sensor reading
+## Usage
 
 ```python
-from engineering_iot.sensors import linear_calibration
+from engineering_iot.sensors import linear_calibration, moving_average
+from engineering_iot.conversions import convert_pressure
+from engineering_iot.temperature import celsius_to_kelvin
 
-temperature = linear_calibration(
-    raw_value=512,
-    raw_min=0,
-    raw_max=1023,
-    engineering_min=0,
-    engineering_max=100,
-)
-print(temperature)
+print(linear_calibration(512, 0, 1023, 0, 100))
+print(moving_average([20, 22, 21, 25, 23], window=3))
+print(convert_pressure(1, "bar", "Pa"))
+print(celsius_to_kelvin(25))
 ```
 
-### Smooth sensor measurements
+## Input validation
 
-```python
-from engineering_iot.sensors import moving_average
+Public numerical functions reject booleans, non-real values, NaN and infinite values. Temperature conversions reject values below absolute zero. Unit names are case-insensitive and surrounding whitespace is ignored. Linear calibration intentionally extrapolates outside the supplied raw calibration interval.
 
-readings = [20, 22, 21, 25, 23]
-filtered = moving_average(readings, window=3)
-print(filtered)
-```
-
-### Convert temperature
-
-```python
-from engineering_iot.temperature import celsius_to_fahrenheit, celsius_to_kelvin
-
-print(celsius_to_fahrenheit(25))  # 77.0
-print(celsius_to_kelvin(25))      # 298.15
-```
-
-### Convert engineering units
-
-```python
-from engineering_iot.conversions import (
-    convert_pressure, convert_power, convert_length, convert_mass,
-)
-
-print(convert_pressure(1, "bar", "pa"))    # 100000.0
-print(convert_power(1, "kw", "w"))          # 1000.0
-print(convert_length(1, "inch", "mm"))      # 25.4
-print(convert_mass(1, "kg", "g"))           # 1000.0
-```
-
-## Input validation\n\nPublic numerical functions reject booleans, non-real values, NaN and infinite values. Temperature conversions also enforce absolute-zero limits: -273.15 °C, -459.67 °F and 0 K. Linear sensor calibration intentionally extrapolates when a raw reading falls outside the supplied calibration interval; callers should decide whether that behavior is appropriate for their sensor.\n\n## Running tests
+## Testing and package build
 
 ```bash
 python -m unittest discover -s tests -v
+python -m pip wheel . --no-deps --wheel-dir dist
 ```
 
-GitHub Actions runs the unit tests automatically on pushes to `main` and pull requests targeting `main`.
+GitHub Actions tests Python 3.10–3.13, builds a wheel and checks that the installed package can be imported.
 
 ## Project structure
 
@@ -112,8 +65,7 @@ Engineering-IoT-Toolkit/
 │   ├── structural_beam/
 │   ├── thermal_box/
 │   ├── construction_estimator/
-│   ├── wood_mezzanine/
-│   └── README.md
+│   └── wood_mezzanine/
 ├── src/engineering_iot/
 ├── tests/
 ├── LICENSE
@@ -121,17 +73,15 @@ Engineering-IoT-Toolkit/
 └── pyproject.toml
 ```
 
-## Dependencies
+The installable distribution contains the `engineering_iot` package. The `projects/` directory is maintained as repository-level case studies and is not included in the wheel.
 
-The core toolkit and case studies use the Python standard library at runtime.
+## Scope and safety
 
-## Contributing
+Structural calculations are simplified educational models. They do not establish code compliance or structural safety. The thermal model does not represent phase change or melting ice. Cost estimates omit labor, transport, taxes and many construction operations.
 
-Bug reports, documentation improvements and focused contributions are welcome. Please include tests for new functionality and run the test suite before submitting a pull request.
+## Contributing and license
 
-## License
-
-This project is distributed under the MIT License. See the [LICENSE](LICENSE) file for details.
+Bug reports, documentation improvements and focused contributions are welcome. Add tests for new functionality. Distributed under the MIT License; see [LICENSE](LICENSE).
 
 ## Author
 
