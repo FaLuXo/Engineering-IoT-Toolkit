@@ -132,6 +132,20 @@ class TestMezzanineJoist(unittest.TestCase):
         with self.assertRaises(ValueError):
             analyze_joist(1e308, 1e308, 1, 1e9, 1)
 
+
+    def test_rejects_overflowing_section_properties(self):
+        with self.assertRaises(ValueError):
+            rectangular_section_properties(1e308, 1e308)
+
+    def test_rejects_overflowing_long_term_deflection(self):
+        with self.assertRaises(ValueError):
+            long_term_deflection(1e308, 1e308, 1e308, 1.0)
+
+    def test_rejects_overflowing_screening_ratio(self):
+        result = JoistResult(1, 1, 1, 1, 1e308, 1e308, 1, 1e308, 1e308)
+        with self.assertRaises(ValueError):
+            screen_joist_demands(result, 1e-308, 1e-308, 1e-308, 1e-308)
+
     def test_invalid_inputs(self):
         for args in ((4, 2, 0, 200e9, 1e-5), (4, 2, 0.5, 200e9, 1e-5, -1)):
             with self.subTest(args=args), self.assertRaises(ValueError):
